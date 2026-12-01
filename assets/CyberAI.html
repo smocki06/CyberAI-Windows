@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cyber AI — локальная проверка</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src http://127.0.0.1:11434; object-src 'none'; base-uri 'none'; form-action 'none'">
+<style>
+:root{--bg:#0a0e1a;--bg2:#0f1424;--panel:#141b2e;--panel2:#1a2340;--line:#26325a;--text:#e9edf8;--muted:#8d99bd;--accent:#6c8cff;--accent2:#a06cff;--ok:#2ecc8f;--warn:#f5b942;--bad:#ff5d6c;--shadow:0 10px 30px rgba(0,0,0,.35);--r:16px}
+[data-theme=light]{--bg:#eef1f8;--bg2:#e6eaf4;--panel:#ffffff;--panel2:#f3f5fb;--line:#d8deef;--text:#16203a;--muted:#6a7595;--shadow:0 8px 24px rgba(40,60,120,.12)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,rgba(108,140,255,.12),transparent),var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:flex;height:100vh;overflow:hidden}
+aside{width:268px;flex:none;background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px}
+.logo{display:flex;align-items:center;gap:12px;padding:4px 10px 22px}
+.logo i{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;box-shadow:0 6px 18px rgba(108,140,255,.45)}
+.logo i svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.logo b{font-size:18px;letter-spacing:.2px}.logo small{display:block;color:var(--muted);font-size:12px;margin-top:-2px}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{display:flex;align-items:center;gap:12px;padding:11px 12px;border:0;background:none;border-radius:12px;color:var(--muted);cursor:pointer;text-align:left;transition:.15s}
+nav button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav button:hover{background:var(--panel);color:var(--text)}
+nav button.on{background:linear-gradient(90deg,rgba(108,140,255,.22),rgba(160,108,255,.1));color:var(--text);box-shadow:inset 3px 0 0 var(--accent)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.nnstat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:10px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.warn{background:var(--warn);animation:pulse 1s infinite}.dot.bad{background:var(--bad)}
+@keyframes pulse{50%{opacity:.3}}
+.local{font-size:12px;color:var(--muted);text-align:center}
+main{flex:1;overflow:auto;padding:30px 38px 60px}
+.wrap{max-width:1080px;margin:0 auto;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+h1{font-size:28px;margin:0 0 4px}h2{margin:0}h3{margin:0 0 12px;font-size:16px}
+.sub{color:var(--muted);margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:980px){.g4{grid-template-columns:1fr 1fr}.g2,.g3{grid-template-columns:1fr}aside{width:210px}main{padding:20px}}
+.hero{background:linear-gradient(135deg,rgba(108,140,255,.25),rgba(160,108,255,.18)),var(--panel);display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hero h1{font-size:30px}.hero p{margin:6px 0 0;color:var(--muted);max-width:560px}
+.badge{display:inline-flex;gap:8px;align-items:center;background:rgba(46,204,143,.14);color:var(--ok);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600}
+.stat{padding:18px}.stat b{display:block;font-size:30px;line-height:1.1}.stat span{color:var(--muted);font-size:13px}
+.stat.danger b{color:var(--bad)}.stat.warn b{color:var(--warn)}.stat.ok b{color:var(--ok)}
+.quick{cursor:pointer;transition:.18s;border:1px solid var(--line)}.quick:hover{transform:translateY(-3px);border-color:var(--accent)}
+.quick svg{width:30px;height:30px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.quick b{display:block;margin-top:10px}.quick span{color:var(--muted);font-size:13px}
+.btn{border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:10px 20px;border-radius:12px;cursor:pointer;font-weight:600;box-shadow:0 6px 16px rgba(108,140,255,.35);transition:.15s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.ghost{background:var(--panel2);color:var(--text);box-shadow:none;border:1px solid var(--line);font-weight:500}
+.btn.danger{background:linear-gradient(135deg,#ff5d6c,#ff8a5d);box-shadow:0 6px 16px rgba(255,93,108,.3)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px}
+.seg button{border:0;background:none;padding:7px 16px;border-radius:9px;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+textarea,input[type=text],input[type=url],select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;transition:.15s}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,140,255,.2)}
+textarea{resize:vertical;min-height:130px;line-height:1.55}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:5px 12px;border-radius:99px;font-size:13px;cursor:pointer;transition:.15s}
+.chip:hover{color:var(--text);border-color:var(--accent)}.chip.static{cursor:default}
+.pill{display:inline-block;padding:3px 11px;border-radius:99px;font-size:12.5px;font-weight:700}
+.pill.ok{background:rgba(46,204,143,.16);color:var(--ok)}.pill.warn{background:rgba(245,185,66,.16);color:var(--warn)}.pill.danger{background:rgba(255,93,108,.16);color:var(--bad)}.pill.info{background:rgba(141,153,189,.16);color:var(--muted)}
+.rhead{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.result.ok{border-color:rgba(46,204,143,.5)}.result.warn{border-color:rgba(245,185,66,.5)}.result.danger{border-color:rgba(255,93,108,.55)}
+.gsvg{width:150px;height:150px;flex:none}.gbg{fill:none;stroke:var(--line);stroke-width:9}
+.gfg{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dasharray 1s cubic-bezier(.2,.8,.2,1)}
+.gfg.ok{stroke:var(--ok)}.gfg.warn{stroke:var(--warn)}.gfg.danger{stroke:var(--bad)}.gfg.info{stroke:var(--muted)}
+.gnum{font-size:26px;font-weight:800;text-anchor:middle;fill:var(--text)}.gnum.ok{fill:var(--ok)}.gnum.warn{fill:var(--warn)}.gnum.danger{fill:var(--bad)}.gsub{font-size:10px;text-anchor:middle;fill:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.rinfo{flex:1;min-width:260px}.rinfo h2{font-size:23px;margin:10px 0 6px}.rinfo p{margin:0 0 14px;color:var(--muted)}
+.reason{display:flex;gap:11px;padding:9px 0;border-bottom:1px solid var(--line)}.reason:last-child{border:0}
+.ico{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:700}
+.ico.good{background:rgba(46,204,143,.18);color:var(--ok)}.ico.info{background:rgba(141,153,189,.18);color:var(--muted)}.ico.warn{background:rgba(245,185,66,.18);color:var(--warn)}.ico.bad{background:rgba(255,93,108,.18);color:var(--bad)}
+.adv{counter-reset:a}.adv div{display:flex;gap:12px;padding:8px 0}.adv div:before{counter-increment:a;content:counter(a);flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.step{margin:12px 0}.step .lb{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px}.step .lb span{color:var(--muted)}
+.bar{height:9px;background:var(--panel2);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;transition:width .9s}
+.bar i.ok{background:var(--ok)}.bar i.warn{background:var(--warn)}.bar i.danger{background:var(--bad)}.bar i.acc{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.note{color:var(--muted);font-size:13px}
+.hltext{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;white-space:pre-wrap;word-break:break-word;line-height:1.7}
+mark.hl{border-radius:5px;padding:1px 3px;color:inherit}mark.hi{background:rgba(255,93,108,.32)}mark.lo{background:rgba(245,185,66,.3)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--muted);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line);font-size:13px}td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word}
+tr.sel td{background:rgba(108,140,255,.12)}tbody tr.clk{cursor:pointer}tbody tr.clk:hover td{background:rgba(108,140,255,.07)}
+details{margin-top:6px}summary{cursor:pointer;color:var(--muted);font-weight:600;padding:6px 0}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;font-size:14px}.kv b{color:var(--muted);font-weight:500}.kv code{font-family:Consolas,monospace;word-break:break-all}
+.chat{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:420px}
+.msgs{flex:1;overflow:auto;padding:6px 4px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:82%;padding:12px 16px;border-radius:16px;line-height:1.6;word-break:break-word}
+.msg.u{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-bottom-right-radius:4px}
+.msg.b{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg small{display:block;color:var(--muted);margin-top:8px;font-size:12px}
+.msg .mini{display:flex;gap:8px;align-items:center;margin:2px 0 8px;font-size:13px;flex-wrap:wrap}
+.statusline{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin-bottom:10px;flex-wrap:wrap}
+.field{margin-bottom:14px}.field label{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}
+.sw{display:flex;align-items:center;gap:10px;margin:8px 0;cursor:pointer}.sw input{width:18px;height:18px;accent-color:var(--accent)}
+.li{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);font-family:Consolas,monospace;font-size:13.5px}
+.li button{background:none;border:0;color:var(--bad);cursor:pointer;font-size:18px}
+.prog{height:8px;border-radius:8px;background:var(--panel2);overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--panel);border:1px solid var(--accent);padding:11px 20px;border-radius:12px;box-shadow:var(--shadow);opacity:0;transition:.25s;z-index:99;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.stack{display:flex;height:14px;border-radius:9px;overflow:hidden;background:var(--panel2)}.stack i{display:block;transition:width .6s}
+.legend{display:flex;gap:16px;margin-top:10px;font-size:13px;color:var(--muted);flex-wrap:wrap}.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+main{min-width:0} .grid>*{min-width:0}.wrap{max-width:1120px}.card{box-shadow:none}.card.result{box-shadow:var(--shadow)}
+button:focus-visible,summary:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+:root{color-scheme:dark}[data-theme=light]{color-scheme:light}
+#out .hltext,#out .reason,#out .kv{overflow-wrap:anywhere}
+#s_pull,#s_url,.field:has(#s_url),#pp{display:none}
+html[data-desktop] .card:has(#s_llm){display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></i><div><b>Cyber AI</b><small>защита от фишинга</small></div></div>
+  <nav id="nav"></nav>
+  <div class="side-foot">
+    <div class="nnstat"><span class="dot" id="nnDot"></span><span id="nnText">Нейросеть…</span></div>
+    <div class="row" style="justify-content:center"><button class="btn ghost sm" id="themeBtn">Тема: тёмная</button></div>
+    <div class="local">🔒 Все данные остаются на вашем компьютере</div>
+  </div>
+</aside>
+<main><div class="wrap" id="view"></div></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Cyber AI — локальный комплекс анализа фишинга (web-версия, офлайн)
+   Модули: knowledge · url · text · phone · nn · analyzer · chat · ui
+   ===================================================================== */
+
+// ---------------------------------------------------------------- utils
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('cyberai.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cyberai.'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('cyberai.'+k)}catch(e){}}};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+async function download(name,content,mime){if(DESKTOP&&window.pywebview&&window.pywebview.api){try{const ok=await window.pywebview.api.save_file(name,String(content),mime||'text/plain;charset=utf-8');if(!ok)toast('Сохранение отменено');return}catch(e){toast('Не удалось сохранить файл: '+e.message);return}}const b=new Blob([content],{type:mime||'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+
+// ------------------------------------------------------------- settings
+const DEF={theme:'dark',useLlm:false,ollamaUrl:'http://127.0.0.1:11434',ollamaModel:'qwen2.5:3b',saveChat:false,maskHistory:true,assistantLang:'ru'};
+const DESKTOP=!!window.pywebview;
+if(DESKTOP)document.documentElement.dataset.desktop='';
+let S=Object.assign({},DEF,LS.get('settings',{}));
+
+const saveS=()=>LS.set('settings',S);
+let HIST=LS.get('history',[]);const saveH=()=>LS.set('history',HIST.slice(0,1000));
+let BL=Object.assign({domains:[],phones:[]},LS.get('blacklist',{}));const saveBL=()=>LS.set('blacklist',BL);
+
+// ------------------------------------------------------------ knowledge
+const BRANDS={sberbank:['sberbank.ru','sber.ru','sberbank.com'],sber:['sberbank.ru','sber.ru','sbermarket.ru','sberdevices.ru','sberbank.com'],tinkoff:['tinkoff.ru','tbank.ru','tinkoff.com'],tbank:['tbank.ru','tinkoff.ru'],gosuslugi:['gosuslugi.ru'],nalog:['nalog.gov.ru','nalog.ru'],vk:['vk.com','vk.ru','vk.me','vkontakte.ru'],yandex:['yandex.ru','yandex.com','ya.ru','yandex.net','yandex.by','yandex.kz'],alfabank:['alfabank.ru','alfabank.com'],vtb:['vtb.ru'],ozon:['ozon.ru','ozon.com'],wildberries:['wildberries.ru','wb.ru'],avito:['avito.ru'],cdek:['cdek.ru'],pochta:['pochta.ru'],raiffeisen:['raiffeisen.ru','raiffeisen.com'],paypal:['paypal.com','paypal.me'],apple:['apple.com','icloud.com'],google:['google.com','google.ru','gmail.com','googleapis.com','goo.gl','gstatic.com'],microsoft:['microsoft.com','live.com','office.com','microsoftonline.com','outlook.com'],amazon:['amazon.com','amazon.de','amazon.co.uk','amazonaws.com'],netflix:['netflix.com'],binance:['binance.com'],telegram:['telegram.org','t.me','telegram.me'],whatsapp:['whatsapp.com','wa.me','whatsapp.net'],instagram:['instagram.com'],facebook:['facebook.com','fb.com'],steam:['steampowered.com','steamcommunity.com','steamstatic.com'],dhl:['dhl.com','dhl.de'],fedex:['fedex.com']};
+const OFFICIAL=new Set(Object.values(BRANDS).flat());
+const LEGIT='google.com youtube.com wikipedia.org yandex.ru ya.ru vk.com mail.ru ozon.ru wildberries.ru avito.ru sberbank.ru sber.ru tinkoff.ru tbank.ru gosuslugi.ru habr.com github.com stackoverflow.com microsoft.com apple.com amazon.com netflix.com reddit.com linkedin.com bbc.com nytimes.com rbc.ru lenta.ru kinopoisk.ru 2gis.ru hh.ru dns-shop.ru mvideo.ru citilink.ru cdek.ru pochta.ru nalog.gov.ru python.org stepik.org coursera.org telegram.org whatsapp.com paypal.com dropbox.com zoom.us spotify.com twitch.tv steampowered.com aliexpress.com booking.com ikea.com mozilla.org cloudflare.com alfabank.ru vtb.ru raiffeisen.ru mts.ru megafon.ru beeline.ru rzd.ru aeroflot.ru kaspersky.ru openai.com anthropic.com ubuntu.com gitlab.com medium.com notion.so'.split(' ');
+const TRUSTED=new Set([...LEGIT,...OFFICIAL]);
+const USER_HOSTS='docs.google.com forms.gle sites.google.com drive.google.com storage.googleapis.com github.io pages.dev netlify.app vercel.app web.app firebaseapp.com weebly.com wixsite.com blogspot.com herokuapp.com glitch.me workers.dev 000webhostapp.com tilda.ws'.split(' ');
+const SUSP_TLDS=new Set('buzz cam cf cfd click cyou ga gq icu link loan ml monster mov quest rest sbs support tk top work xyz zip'.split(' '));
+const SHORTENERS=new Set('bit.ly buff.ly clck.ru cutt.ly goo.gl is.gd ow.ly rb.gy rebrand.ly shorturl.at t.co tiny.cc tinyurl.com u.to v.gd vk.cc'.split(' '));
+const TWO=new Set('co.in co.jp co.uk co.za com.au com.br com.cn com.kz com.ru com.tr com.ua gov.ru msk.ru net.ru org.ru org.uk spb.ru'.split(' '));
+const KEYWORDS='login signin sign-in verify verification secure security account update confirm banking wallet password passwd auth billing payment gift bonus prize free claim unlock suspend recover support helpdesk refund compensation viplata vyplata kompensaciya podtverdit razblokirovat'.split(' ');
+const RISKY_EXT=/\.(exe|scr|apk|msi|bat|cmd|vbs|jar|iso|lnk|hta)(?:$|[?#])/i;
+const CONF={'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','к':'k','м':'m','т':'t','н':'h','в':'b','і':'i','ј':'j','ѕ':'s','ӏ':'l','ο':'o','α':'a','ε':'e','ν':'v','ρ':'p','τ':'t','ι':'i','κ':'k','υ':'u','χ':'x'};
+const fold=s=>[...s].map(c=>CONF[c]||c).join('');
+const COUNTRIES={1:'США / Канада (NANP)',7:'Россия / Казахстан',20:'Египет',27:'ЮАР',30:'Греция',31:'Нидерланды',32:'Бельгия',33:'Франция',34:'Испания',36:'Венгрия',39:'Италия',40:'Румыния',41:'Швейцария',43:'Австрия',44:'Великобритания',45:'Дания',46:'Швеция',47:'Норвегия',48:'Польша',49:'Германия',51:'Перу',52:'Мексика',54:'Аргентина',55:'Бразилия',56:'Чили',57:'Колумбия',58:'Венесуэла',60:'Малайзия',61:'Австралия',62:'Индонезия',63:'Филиппины',64:'Новая Зеландия',65:'Сингапур',66:'Таиланд',81:'Япония',82:'Южная Корея',84:'Вьетнам',86:'Китай',90:'Турция',91:'Индия',92:'Пакистан',93:'Афганистан',94:'Шри-Ланка',95:'Мьянма',98:'Иран',212:'Марокко',213:'Алжир',216:'Тунис',221:'Сенегал',225:'Кот-д’Ивуар',233:'Гана',234:'Нигерия',237:'Камерун',244:'Ангола',251:'Эфиопия',254:'Кения',255:'Танзания',256:'Уганда',260:'Замбия',263:'Зимбабве',351:'Португалия',352:'Люксембург',353:'Ирландия',354:'Исландия',355:'Албания',356:'Мальта',357:'Кипр',358:'Финляндия',359:'Болгария',370:'Литва',371:'Латвия',372:'Эстония',373:'Молдова',374:'Армения',375:'Беларусь',376:'Андорра',377:'Монако',378:'Сан-Марино',380:'Украина',381:'Сербия',382:'Черногория',383:'Косово',385:'Хорватия',386:'Словения',387:'Босния и Герцеговина',389:'Северная Македония',420:'Чехия',421:'Словакия',850:'КНДР',852:'Гонконг',853:'Макао',855:'Камбоджа',856:'Лаос',880:'Бангладеш',886:'Тайвань',960:'Мальдивы',961:'Ливан',962:'Иордания',963:'Сирия',964:'Ирак',965:'Кувейт',966:'Саудовская Аравия',967:'Йемен',968:'Оман',971:'ОАЭ',972:'Израиль',973:'Бахрейн',974:'Катар',975:'Бутан',976:'Монголия',977:'Непал',992:'Таджикистан',993:'Туркменистан',994:'Азербайджан',995:'Грузия',996:'Кыргызстан',998:'Узбекистан'};
+const CARIB=new Set('242 246 264 268 284 340 345 441 473 649 664 671 684 721 758 767 784 787 809 829 849 868 869 876 939'.split(' '));
+const TOLLFREE_NANP=new Set('800 833 844 855 866 877 888'.split(' '));
+
+// ---------------------------------------------------------- string algos
+function levenshtein(a,b){const n=a.length,m=b.length,d=Array.from({length:n+1},()=>new Array(m+1).fill(0));for(let i=0;i<=n;i++)d[i][0]=i;for(let j=0;j<=m;j++)d[0][j]=j;for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[n][m]}
+function entropy(s){if(!s)return 0;const f={};for(const c of s)f[c]=(f[c]||0)+1;let h=0;for(const k in f){const p=f[k]/s.length;h-=p*Math.log2(p)}return h}
+function leet(s){return s.replace(/rn/g,'m').replace(/vv/g,'w').replace(/0/g,'o').replace(/1/g,'l').replace(/3/g,'e').replace(/5/g,'s')}
+function luhnOk(d){d=String(d).replace(/\D/g,'');if(d.length<13||d.length>19)return false;let s=0,alt=false;for(let i=d.length-1;i>=0;i--){let n=+d[i];if(alt){n*=2;if(n>9)n-=9}s+=n;alt=!alt}return s%10===0}
+function registeredDomain(host){const p=host.split('.');if(p.length<=2)return host;const l2=p.slice(-2).join('.');return TWO.has(l2)?p.slice(-3).join('.'):l2}
+function puny(input){ // punycode decode (RFC 3492)
+  const base=36,tMin=1,tMax=26,skew=38,damp=700;let n=128,i=0,bias=72;const out=[];let b=input.lastIndexOf('-');if(b<0)b=0;
+  for(let j=0;j<b;j++)out.push(input.charCodeAt(j));
+  const adapt=(d,np,first)=>{let k=0;d=first?Math.floor(d/damp):d>>1;d+=Math.floor(d/np);for(;d>((base-tMin)*tMax)>>1;k+=base)d=Math.floor(d/(base-tMin));return Math.floor(k+(base-tMin+1)*d/(d+skew))};
+  for(let idx=b>0?b+1:0;idx<input.length;){const oi=i;for(let w=1,k=base;;k+=base){if(idx>=input.length)return input;const c=input.charCodeAt(idx++);const dg=c-48<10?c-22:c-65<26?c-65:c-97<26?c-97:base;if(dg>=base)return input;i+=dg*w;const t=k<=bias?tMin:k>=bias+tMax?tMax:k-bias;if(dg<t)break;w*=base-t}
+    const len=out.length+1;bias=adapt(i-oi,len,oi===0);n+=Math.floor(i/len);i%=len;out.splice(i++,0,n)}
+  return String.fromCodePoint(...out)}
+function decodeHost(h){return h.split('.').map(l=>{if(l.startsWith('xn--')){try{return puny(l.slice(4))}catch(e){return l}}return l}).join('.')}
+function scriptsIn(t){const s=new Set();for(const c of t){if(/\p{Script=Latin}/u.test(c))s.add('Latin');else if(/\p{Script=Cyrillic}/u.test(c))s.add('Cyrillic');else if(/\p{Script=Greek}/u.test(c))s.add('Greek');else if(/\p{L}/u.test(c))s.add('Other')}return s}
+function brandMatches(b,hostF){if(b.length>=5)return hostF.includes(b);return hostF.split(/[.\-_]/).includes(b)}
+
+// ============================================================ URL MODULE
+const levelFor=s=>s>=60?'danger':s>=30?'warn':'ok';
+const TITLES={url:{ok:'Признаков фишинга не найдено',warn:'Подозрительная ссылка',danger:'Высокий риск: вероятно, фишинг'},text:{ok:'Признаков мошенничества не найдено',warn:'Подозрительное сообщение',danger:'Высокий риск: похоже на мошенничество'},phone:{ok:'Номер соответствует известному формату',warn:'Номер вызывает вопросы',danger:'Высокий риск'}};
+function mkResult(kind,subject,score,reasons,advice,extra,title){
+  const lvl=score==null?'info':levelFor(score=Math.round(clamp(score,0,100)));
+  return {kind,subject,score,level:lvl,title:title||(TITLES[kind]||{})[lvl]||'Нет данных',reasons:reasons||[],advice:advice||[],extra:extra||{}};
+}
+function blDomain(host){return BL.domains.some(d=>host===d||host.endsWith('.'+d))}
+function extractSignals(raw){
+  let s=String(raw||'').trim().replace(/^["'«“]+|["'»”]+$/g,'');
+  if(!s||/\s/.test(s))return null;
+  const explicitHttp=/^http:\/\//i.test(s);
+  const hadScheme=/^[a-z][a-z0-9+.-]*:\/\//i.test(s);
+  const t=hadScheme?s:'http://'+s;
+  const m=t.match(/^([a-z][a-z0-9+.-]*):\/\/([^\/?#]*)([^?#]*)(\?[^#]*)?(#.*)?$/i);if(!m)return null;
+  let auth=m[2];const hasAt=auth.includes('@');if(hasAt)auth=auth.slice(auth.lastIndexOf('@')+1);
+  let port=null;const pm=auth.match(/^(.*):(\d+)$/);if(pm){auth=pm[1];port=+pm[2]}
+  let rawHost=auth.toLowerCase().replace(/\.$/,'');
+  const ipv4=/^\d{1,3}(\.\d{1,3}){3}$/.test(rawHost);
+  const hiddenIp=/^\d+$/.test(rawHost)||/^0x[0-9a-f]+(\.0x[0-9a-f]+)*$/.test(rawHost)||/^\[[0-9a-f:.]+\]$/.test(rawHost);
+  const ip=ipv4||hiddenIp;
+  if(!ip&&!(rawHost.includes('.')&&/^[\p{L}\p{N}.-]+$/u.test(rawHost)&&!/(^\.|\.\.|^-)/.test(rawHost)))return null;
+  const punycode=rawHost.split('.').some(l=>l.startsWith('xn--'));
+  const host=ip?rawHost:decodeHost(rawHost);
+  const reg=ip?host:registeredDomain(host);
+  const labels=host.split('.'),regParts=reg.split('.').length;
+  const subs=ip?[]:labels.slice(0,labels.length-regParts);
+  const name=ip?host:reg.split('.')[0];
+  const tld=ip?'':host.split('.').pop();
+  const path=m[3]||'',query=m[4]||'';
+  const low=(host+path+query).toLowerCase();
+  const trusted=!ip&&(TRUSTED.has(reg)||[...TRUSTED].some(d=>host===d||host.endsWith('.'+d)));
+  const userContent=!ip&&USER_HOSTS.some(d=>host===d||host.endsWith('.'+d));
+  let brandDomain=null,brandPath=null,typo=null,homoglyph=false,mixed=false;
+  const hostF=fold(host);
+  if(!ip){
+    const regF=registeredDomain(hostF);
+    homoglyph=hostF!==host&&OFFICIAL.has(regF)&&!OFFICIAL.has(reg);
+    mixed=labels.some(l=>scriptsIn(l).size>1);
+    if(!trusted){
+      for(const b of Object.keys(BRANDS)){
+        const official=BRANDS[b].some(o=>reg===o||host.endsWith('.'+o));
+        if(official)continue;
+        if(!brandDomain&&brandMatches(b,hostF))brandDomain=b;
+        if(!brandPath&&brandMatches(b,(path+query).toLowerCase()))brandPath=b;
+      }
+      if(!homoglyph){
+        const cands=[name,...name.split('-')];
+        for(const b of Object.keys(BRANDS)){
+          if(b.length<4)continue;
+          for(const n0 of cands){const n=n0;if(!n||n===b)continue;const lf=leet(fold(n));
+            const lim=b.length>8?2:1;
+            if(lf===b||(b.length>=6&&lf.length>=4&&Math.abs(lf.length-b.length)<=lim&&levenshtein(lf,b)<=lim)){typo=b;break}}
+          if(typo)break;
+        }
+      }
+    }
+  }
+  const kwSet=KEYWORDS.filter(k=>low.includes(k));
+  const digits=(name.match(/\d/g)||[]).length;
+  return {raw:s,clean:s,explicitHttp,hasAt,port,host,reg,subs,name,tld,path,query,ip,hiddenIp,punycode,nonLatin:/[^\x00-\x7f]/.test(host),homoglyph,mixed,
+    brandDomain,brandPath,typo,shortener:!ip&&SHORTENERS.has(reg),suspTld:!ip&&SUSP_TLDS.has(tld),hyphens:(host.match(/-/g)||[]).length,
+    digitRatio:name.length?digits/name.length:0,ent:entropy(name),kw:kwSet,pct:(s.match(/%[0-9a-f]{2}/gi)||[]).length,
+    exe:RISKY_EXT.test(path+query),userContent,trusted,len:s.length};
+}
+function urlFeatures(s){
+  const f=[Math.min(s.len/120,1),Math.min((s.host.split('.').length-1)/5,1),Math.min(s.hyphens/4,1),s.digitRatio,+s.hasAt,+s.ip,+s.explicitHttp,Math.min(s.subs.length/4,1),+s.suspTld,Math.min(s.kw.length/3,1),+s.punycode,Math.min(s.ent/4,1),s.brandDomain?1:s.brandPath?.5:0,+s.shortener,Math.min(s.path.length/80,1),Math.min(s.query.length/80,1),+(s.port!=null&&s.port!==80&&s.port!==443),Math.min(s.pct/5,1),+(!!s.typo||s.homoglyph),+s.mixed,+s.exe,+s.userContent];
+  const x={};f.forEach((v,i)=>{if(v)x[i]=v});return x;
+}
+function urlRules(s){
+  let sc=0,hard=false;const R=[];const add=(p,imp,t,h)=>{sc+=p;R.push([imp,t]);if(h)hard=true};
+  if(s.ip)add(35,'bad','Вместо названия сайта указан IP-адрес'+(s.hiddenIp?' (в скрытой записи)':'')+' — так прячут фишинговые страницы',1);
+  if(s.hasAt)add(30,'bad','В ссылке есть символ «@»: браузер игнорирует всё до него, настоящий сайт — после',1);
+  if(s.homoglyph)add(50,'bad','Подмена букв (омоглифы): домен выглядит как официальный, но записан буквами других алфавитов',1);
+  if(s.mixed)add(35,'bad','Буквы разных алфавитов в одном названии домена',1);
+  if(s.punycode)add(10,'warn','Домен закодирован в Punycode (xn--) и может маскироваться под другой сайт');
+  if(s.nonLatin&&!s.homoglyph)add(8,'info','В домене есть не-латинские символы');
+  if(s.typo)add(45,'bad','Опечатка в названии бренда «'+s.typo+'»: домен имитирует известный сервис',1);
+  if(s.brandDomain)add(40,'bad','Название бренда «'+s.brandDomain+'» в чужом домене или поддомене — настоящий сайт другой',1);
+  else if(s.brandPath)add(20,'warn','Название бренда «'+s.brandPath+'» стоит в пути ссылки, а не в домене');
+  if(s.shortener)add(20,'warn','Сокращённая ссылка: не видно, куда она ведёт');
+  if(s.suspTld)add(15,'warn','Подозрительная доменная зона .'+s.tld+' — часто для одноразовых сайтов');
+  if(s.explicitHttp)add(8,'info','Соединение без шифрования (http)');
+  if(s.subs.length>=4)add(15,'warn','Очень много поддоменов ('+s.subs.length+'): так прячут настоящий адрес');else if(s.subs.length===3)add(10,'warn','Много поддоменов (3)');
+  if(s.hyphens>=3)add(12,'warn','Много дефисов в адресе ('+s.hyphens+')');else if(s.hyphens===2)add(6,'info','Несколько дефисов в адресе');
+  if(s.len>120)add(12,'warn','Очень длинная ссылка ('+s.len+' символов)');else if(s.len>75)add(8,'info','Длинная ссылка ('+s.len+' символов)');
+  if(s.kw.length)add(s.kw.length>=3?22:s.kw.length===2?16:8,s.kw.length>=2?'warn':'info','«Приманочные» слова в адресе: '+s.kw.slice(0,5).join(', '));
+  if(s.port!=null&&s.port!==80&&s.port!==443)add(8,'info','Нестандартный порт :'+s.port);
+  if(s.pct>=4)add(8,'info','Много закодированных символов %xx ('+s.pct+')');
+  if(s.digitRatio>0.3)add(8,'info','Много цифр в названии домена');
+  if(s.name.length>=12&&s.ent>3.6)add(10,'warn','Название домена похоже на случайный набор символов');
+  if(s.exe)add(20,'bad','Ссылка ведёт на исполняемый файл или установщик');
+  if(s.userContent)add(15,'warn','Бесплатный хостинг или конструктор: на нём легко выложить чужую страницу');
+  return {sc:Math.min(sc,100),R,hard};
+}
+function analyzeURL(raw){
+  const s0=String(raw||'').trim();
+  if(!s0)return mkResult('url','',null,[['info','Введите ссылку для проверки']],[],{},'Нет данных');
+  if(/^(javascript|data|vbscript):/i.test(s0))return mkResult('url',s0,95,[['bad','Это не адрес сайта, а встроенный скрипт ('+s0.split(':')[0]+':) — он может выполнить вредоносные действия']],['Не открывайте и не вставляйте в адресную строку такие ссылки.'],{fusion:{rules:95,nn:null,blended:95,final:95,adj:['Скриптовая ссылка: фиксированные 95 баллов']}},'Высокий риск: вредоносный скрипт');
+  const sig=extractSignals(s0);
+  if(!sig)return mkResult('url',s0,null,[['info','Это не похоже на ссылку (нет домена или есть пробелы)']],['Вставьте ссылку целиком, например https://example.com/page'],{},'Нет данных: это не ссылка');
+  const {sc,R,hard}=urlRules(sig);
+  const nn=Models.url?Models.url.predict(urlFeatures(sig)):null;
+  const blended=nn==null?sc:0.5*sc+0.5*nn*100;
+  let fin=blended;const adj=[];const reasons=R.slice();
+  if(hard&&fin<65){fin=65;adj.push('Пол 65: найден «жёсткий» признак подделки')}
+  const clean=sig.trusted&&!sig.hasAt&&!sig.ip&&!sig.homoglyph&&!sig.userContent;
+  if(clean){if(fin>10){fin=10;adj.push('Потолок 10: домен входит в список известных сервисов')}reasons.unshift(['good','Домен принадлежит известному сервису ('+sig.reg+')'])}
+  else if(sig.trusted&&sig.userContent)reasons.push(['warn','Домен известный, но это хостинг пользовательского контента — внутри может быть чужая страница']);
+  const bl=blDomain(sig.host);
+  if(bl){fin=100;adj.push('Домен в вашем чёрном списке → 100');reasons.unshift(['bad','Домен есть в вашем чёрном списке'])}
+  if(!reasons.length)reasons.push(['good','Явных подозрительных признаков в адресе не найдено']);
+  if(nn!=null)reasons.push([nn>=.7?'bad':nn>=.4?'warn':'info','Нейросеть оценила вероятность фишинга по виду адреса: '+Math.round(nn*100)+'%']);
+  const lv=levelFor(Math.round(fin));
+  const adv=lv==='danger'?['Не открывайте ссылку и не вводите на ней логины, пароли и данные карты.','Если сообщение «от банка» или службы — зайдите на официальный сайт, набрав адрес вручную.','Удалите сообщение и добавьте домен в чёрный список.']:lv==='warn'?['Не спешите: проверьте адрес другим способом (поиск, официальный сайт, звонок по номеру с карты).','Не вводите личные данные, пока не убедитесь в подлинности.']:['Оценка низкая, но гарантий нет: вводя пароль, проверяйте адрес в строке браузера.'];
+  const res=mkResult('url',s0,fin,reasons,adv,{fusion:{rules:sc,nn,blended:Math.round(blended),final:Math.round(fin),adj},hard,domain:sig.host,trusted:sig.trusted,
+    anatomy:{'Домен':sig.host,'Регистрируемый':sig.reg,'Поддомены':sig.subs.join('.')||'—','Зона':sig.tld?'.'+sig.tld:'IP-адрес','Порт':sig.port==null?'по умолчанию':sig.port,'Путь':sig.path||'/'}});
+  res.extra.sig=sig;return res;
+}
+
+// ============================================================ TEXT MODULE
+const W=(s)=>s; // pattern helper
+const MARKERS=[
+ {id:'urgency',name:'Давление срочностью',w:15,p:[String.raw`срочн\p{L}*`,String.raw`немедленн\p{L}*`,'сегодня же','быстро',String.raw`в течение\s+(?:\d+|суток|часа|24|48)\s*(?:час\p{L}*|мин\p{L}*|дн\p{L}*)?`,String.raw`последн\p{L}*\s+(?:шанс|предупрежден\p{L}*)`,'не откладывайте','как можно скорее','пока не поздно',String.raw`urgent\p{L}*`,'immediately','act now','final notice',String.raw`within \d+ hours`,'right away','asap']},
+ {id:'threat',name:'Угрозы и блокировка',w:20,p:[String.raw`заблокир\p{L}*`,String.raw`блокировк\p{L}*`,String.raw`заморож\p{L}*`,String.raw`арест\p{L}*`,String.raw`взлом\p{L}*`,String.raw`подозрительн\p{L}*\s+(?:операц\p{L}*|активност\p{L}*|вход\p{L}*|попытк\p{L}*)`,String.raw`несанкционирован\p{L}*`,String.raw`уголовн\p{L}*`,String.raw`задолженност\p{L}*`,String.raw`будет удал\p{L}*`,String.raw`штраф\p{L}*`,String.raw`пытаются (?:снять|списать|перевести)\p{L}*`,String.raw`скомпрометирован\p{L}*`,'suspended','locked','unauthorized','legal action',String.raw`account (?:will be )?(?:closed|disabled)`]},
+ {id:'credentials',name:'Запрос конфиденциальных данных',w:30,p:[String.raw`парол\p{L}*`,String.raw`код\p{L}*\s+из\s+(?:смс|sms|сообщени\p{L}*|пуш\p{L}*)`,'cvv','cvc',String.raw`пин[- ]?код\p{L}*`,String.raw`пин(?![\p{L}])`,String.raw`номер\p{L}*\s+карт\p{L}*`,String.raw`одноразов\p{L}*\s+код\p{L}*`,String.raw`срок\p{L}*\s+действия\s+карт\p{L}*`,String.raw`код\p{L}*\s+подтверждени\p{L}*`,String.raw`паспортн\p{L}*\s+данн\p{L}*`,String.raw`кодов\p{L}*\s+слов\p{L}*`,String.raw`(?:продиктуй|назови|скажи|сообщи|введи|пришли)\p{L}*\s+(?:мне\s+)?(?:\p{L}+\s+)?код\p{L}*`,'verify your account','confirm your password','security code','verification code',String.raw`otp(?![\p{L}])`,String.raw`password(?![\p{L}])`]},
+ {id:'authority',name:'Ссылка на авторитет',w:15,p:[String.raw`служб\p{L}*\s+безопасности`,String.raw`сотрудник\p{L}*\s+(?:банка|полици\p{L}*|фсб|следствен\p{L}*)`,String.raw`следовател\p{L}*`,String.raw`следственн\p{L}*`,String.raw`центробанк\p{L}*`,String.raw`центральн\p{L}*\s+банк\p{L}*`,String.raw`цб рф`,String.raw`налогов\p{L}*\s+служб\p{L}*`,String.raw`госуслуг\p{L}*`,String.raw`полици\p{L}*`,String.raw`прокуратур\p{L}*`,String.raw`техподдержк\p{L}*`,String.raw`фсб(?![\p{L}])`,'security team',String.raw`irs(?![\p{L}])`,'customs']},
+ {id:'reward',name:'Обещание выгоды, приза, выплаты',w:20,p:[String.raw`выигр\p{L}*`,String.raw`приз\p{L}*`,String.raw`подарок`,String.raw`подарк\p{L}*`,String.raw`бонус\p{L}*`,String.raw`компенсаци\p{L}*`,String.raw`выплат\p{L}*`,String.raw`возврат\p{L}*\s+налог\p{L}*`,String.raw`бесплатн\p{L}*`,String.raw`кэшбэк\p{L}*`,String.raw`розыгрыш\p{L}*`,'you have won','congratulations','claim your','gift card','refund']},
+ {id:'link_push',name:'Призыв перейти по ссылке',w:12,p:[String.raw`(?:перейд|пройд|кликн|откро)\p{L}*\s+по\s+ссылк\p{L}*`,String.raw`по ссылк\p{L}*`,String.raw`нажм\p{L}*\s+(?:на ссылк\p{L}*|здесь|на кнопк\p{L}*)`,'click here','follow the link','tap the link']},
+ {id:'secrecy',name:'Просьба молчать',w:20,p:[String.raw`никому не (?:сообща\p{L}*|говор\p{L}*|передава\p{L}*|показыва\p{L}*)`,String.raw`конфиденциальн\p{L}*`,'не говорите об этом',String.raw`не разглашай\p{L}*`,'do not share','keep this secret','confidential',String.raw`не сообщайте`]},
+ {id:'money',name:'Просьба перевести деньги / оплатить комиссию',w:25,p:[String.raw`переведит\p{L}*`,String.raw`безопасн\p{L}*\s+счет\p{L}*`,String.raw`на (?:указанн\p{L}*|наш\p{L}*|защищенн\p{L}*) счет\p{L}*`,String.raw`оплатит\p{L}*\s+(?:комисси\p{L}*|пошлин\p{L}*|штраф\p{L}*|страховк\p{L}*|доставк\p{L}*)`,String.raw`биткоин\p{L}*`,'bitcoin','usdt',String.raw`криптовалют\p{L}*`,'western union',String.raw`gift cards?`,'pay the fee','send me money']},
+ {id:'money_request',name:'Просьба о деньгах или переводе',w:25,p:[String.raw`(?:скин\p{L}*|кин\p{L}*|переве[дз]\p{L}*|перекин\p{L}*|закин\p{L}*|отправ\p{L}*|пришл\p{L}*)[^.!?\n]{0,40}?\d[\d\s.,]*\s*(?:руб\p{L}*|₽|тыс\p{L}*|\$|€|грн|тенге|тг|доллар\p{L}*|евро|(?:р|к)(?![\p{L}]))`,String.raw`send me\s+[$€]?\s?\d+`,String.raw`\d[\d\s.,]*\s*(?:руб\p{L}*|₽)\s+на карт\p{L}*`,String.raw`на карт\p{L}*\s*[\d ]{4,}`]},
+ {id:'invest',name:'Инвестиционная приманка',w:20,p:[String.raw`гарантированн\p{L}*\s+(?:доход\p{L}*|прибыл\p{L}*)`,String.raw`пассивн\p{L}*\s+доход\p{L}*`,String.raw`быстр\p{L}*\s+заработ\p{L}*`,String.raw`доход\p{L}*\s+от\s+\d+`,'без опыта',String.raw`удво\p{L}*`,'guaranteed returns','make money fast','double your']},
+ {id:'install',name:'Установка программы / удалённый доступ',w:25,p:[String.raw`установ\p{L}*\s+(?:приложени\p{L}*|программ\p{L}*)`,String.raw`скача\p{L}*\s+(?:приложени\p{L}*|файл\p{L}*|программ\p{L}*)`,'anydesk','teamviewer','rustdesk','quicksupport',String.raw`[\p{L}\p{N}_-]*\.apk`,String.raw`удаленн\p{L}*\s+доступ\p{L}*`,'install the app','download attached']},
+ {id:'family',name:'Просьба о деньгах «от знакомого»',w:25,p:[String.raw`у меня новый номер`,String.raw`попал\p{L}*\s+в\s+(?:аварию|беду|дтп)`,String.raw`нужны деньги`,String.raw`скинь деньги`,String.raw`отправь деньги`,'i lost my phone','new number',String.raw`(?:мам|пап)[аеу]?,?\s+это я`]}
+];
+MARKERS.forEach(m=>m.re=m.p.map(p=>new RegExp('(?<![\\p{L}\\p{N}_])(?:'+p+')','giu')));
+const normText=t=>t.toLowerCase().replace(/ё/g,'е');
+function findMarkers(text){
+  const t=normText(text),found={},spans=[];
+  for(const m of MARKERS){for(const re of m.re){re.lastIndex=0;let x;while((x=re.exec(t))){if(!x[0]){re.lastIndex++;continue}
+    (found[m.id]=found[m.id]||new Set()).add(text.substr(x.index,x[0].length).trim());spans.push([x.index,x.index+x[0].length,m.id,m.w])}}}
+  return {found:Object.fromEntries(Object.entries(found).map(([k,v])=>[k,[...v]])),spans};
+}
+const TLDS='com|ru|net|org|info|biz|xyz|top|click|link|site|online|shop|store|app|io|me|su|рф|by|kz|ua|cc|tk|ml|ga|cf|gq|icu|work|live|support|cyou|buzz|cam|loan|zip|mov|monster|quest|rest|sbs|cfd|co|us|uk|de|pw|ws';
+const URL_RE=new RegExp(String.raw`(?:https?:\/\/|www\.)[^\s<>"'«»]+|(?<![@\p{L}\p{N}_.-])(?:[\p{L}\p{N}-]+\.)+(?:${TLDS})(?![\p{L}\p{N}-])(?:[\/?#][^\s<>"'«»]*)?`,'giu');
+function extractUrls(text){const out=[];let m;URL_RE.lastIndex=0;while((m=URL_RE.exec(text))){const v=m[0].replace(/[.,;:!?)\]»"'…]+$/,'');if(v.length>3)out.push({value:v,start:m.index,end:m.index+v.length})}return out}
+function extractPhones(text){
+  let t=text;extractUrls(text).forEach(u=>{t=t.slice(0,u.start)+' '.repeat(u.end-u.start)+t.slice(u.end)});
+  const out=[];const re=/(?:\+\s?)?\d[\d\s().-]{8,22}\d/g;let m;
+  while((m=re.exec(t))){const d=m[0].replace(/\D/g,'');if(d.length<10||d.length>15)continue;if(d.length>=13&&luhnOk(d)&&!m[0].trim().startsWith('+'))continue;out.push({value:m[0].trim(),digits:d,start:m.index,end:m.index+m[0].length})}
+  return out}
+const CUR={'руб':'RUB','₽':'RUB','р':'RUB','$':'USD','доллар':'USD','usd':'USD','€':'EUR','евро':'EUR','eur':'EUR','тг':'KZT','тенге':'KZT','грн':'UAH','rub':'RUB'};
+function extractAmounts(text){
+  const out=[];const re=/(\d[\d\s]{0,12}(?:[.,]\d{1,2})?)\s*(к|тыс\p{L}*|k)?\s*(руб\p{L}*|₽|р(?![\p{L}])|\$|€|евро|доллар\p{L}*|тг|тенге|грн|usd|eur|rub)/giu;let m;
+  while((m=re.exec(text))){let v=parseFloat(m[1].replace(/\s/g,'').replace(',','.'));if(isNaN(v))continue;if(m[2])v*=1000;const u=m[3].toLowerCase();const c=CUR[Object.keys(CUR).find(k=>u.startsWith(k))]||'';out.push({value:m[0].trim(),amount:v,currency:c})}
+  const re2=/([$€])\s?(\d[\d\s,.]*)/g;while((m=re2.exec(text))){const v=parseFloat(m[2].replace(/\s/g,'').replace(',','.'));if(!isNaN(v))out.push({value:m[0].trim(),amount:v,currency:m[1]==='$'?'USD':'EUR'})}
+  return out}
+function extractEntities(text){
+  const emails=(text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)||[]);
+  const cards=[];const cre=/\b(?:\d[ -]?){13,19}\b/g;let m;while((m=cre.exec(text))){if(luhnOk(m[0]))cards.push(m[0].trim())}
+  return {emails:[...new Set(emails)],cards,urls:extractUrls(text),phones:extractPhones(text),amounts:extractAmounts(text)};
+}
+function maskCards(t){return String(t).replace(/\b(?:\d[ -]?){13,19}\b/g,m=>luhnOk(m)?'•••• •••• •••• '+m.replace(/\D/g,'').slice(-4):m)}
+function maskCodes(t){return String(t).replace(/((?:код|пароль|парол\p{L}*|pin|пин|cvv|cvc|otp)\p{L}*(?:\s+\p{L}+){0,2}\s*[:\-–—]?\s*)(\d{3,8})/giu,(a,p,d)=>p+'•'.repeat(d.length))}
+const maskSensitive=t=>maskCodes(maskCards(t));
+
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const ENC=new TextEncoder();
+function crc32(s){let c=0xFFFFFFFF;for(const x of ENC.encode(s))c=CRC[(c^x)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function tokens(text){const t=text.toLowerCase().replace(/ё/g,'е').replace(/\d+/g,m=>m.length>=4&&m.length<=8?' <code> ':' <n> ');return(t.match(/<code>|<n>|[\p{L}\p{N}]+/gu)||[]).map(w=>w[0]==='<'?w:w.slice(0,5))}
+function textFeatures(text){
+  const x={},tk=tokens(text);
+  tk.forEach((w,i)=>{x[crc32(w)%1024]=1;if(i>0)x[crc32(tk[i-1]+' '+w)%1024]=1});
+  const len=text.length||1,letters=(text.match(/\p{L}/gu)||[]).length||1;
+  const num=[extractUrls(text).length?1:0,extractPhones(text).length?1:0,((text.match(/\d/g)||[]).length)/len,Math.min((text.match(/!/g)||[]).length,3)/3,(text.match(/\p{Lu}/gu)||[]).length/letters,Math.min(len/400,1)];
+  num.forEach((v,i)=>{if(v)x[1024+i]=v});return x;
+}
+function analyzeText(raw){
+  const text=String(raw||'').trim();
+  if(!text)return mkResult('text','',null,[['info','Введите текст сообщения']],[],{},'Нет данных');
+  const {found,spans}=findMarkers(text);
+  const ids=Object.keys(found);const has=id=>!!found[id];
+  let rules=0;const reasons=[];
+  for(const m of MARKERS){if(!found[m.id])continue;const ph=found[m.id];rules+=m.w+Math.min(5,2*(ph.length-1));
+    reasons.push([m.w>=20?'bad':'warn',m.name+': «'+ph.slice(0,4).join('», «')+'»'])}
+  rules=Math.min(rules,100);
+  const urls=extractUrls(text).slice(0,8),phones=extractPhones(text).slice(0,5);
+  const urlRes=urls.map(u=>({u:u.value,r:analyzeURL(u.value)})).filter(x=>x.r.score!=null);
+  const phoneRes=phones.map(p=>({p:p.value,r:analyzePhone(p.value)})).filter(x=>x.r.score!=null);
+  urlRes.forEach(({u,r})=>reasons.push([r.score>=60?'bad':r.score>=30?'warn':'good','Ссылка '+u+' — '+r.title.toLowerCase()+' (риск '+r.score+'%)']));
+  phoneRes.forEach(({p,r})=>{if(r.score>=30)reasons.push([r.score>=60?'bad':'warn','Номер '+p+' — '+r.title.toLowerCase()+' (риск '+r.score+'%)'])});
+  const nn=Models.text?Models.text.predict(textFeatures(text)):null;
+  const blended=nn==null?rules:0.5*rules+0.5*nn*100;let fin=blended;const adj=[];
+  const floor=(v,why)=>{if(fin<v){fin=v;adj.push('Пол '+v+': '+why)}};
+  if(has('credentials')&&(has('urgency')||has('threat')||has('link_push')||has('authority')))floor(65,'запрос данных + давление/угроза/авторитет');
+  if(has('secrecy')&&(has('money')||has('money_request')||has('authority')||has('credentials')))floor(65,'просьба молчать + деньги/авторитет/данные');
+  if(has('install')&&(has('authority')||has('threat')||has('urgency')))floor(65,'установка программы + давление');
+  if(has('family')&&has('money'))floor(60,'просьба «от знакомого» + перевод денег');
+  if(has('money_request')&&(has('family')||has('authority')||has('secrecy')||has('threat')))floor(62,'просьба о деньгах + нажим');
+  if(has('money_request')&&has('urgency'))floor(45,'просьба о деньгах + срочность');
+  const maxUrl=Math.max(0,...urlRes.map(x=>x.r.score));if(maxUrl>=60)floor(70,'в тексте опасная ссылка');else if(maxUrl>=30)floor(45,'в тексте подозрительная ссылка');
+  if(Math.max(0,...phoneRes.map(x=>x.r.score))>=60)floor(60,'в тексте опасный номер');
+  const ent=extractEntities(text);
+  if(ent.cards.length&&(has('money_request')||ids.length>=2)){if(has('money_request'))floor(62,'номер карты + просьба о деньгах');reasons.push(['warn','В тексте есть номер банковской карты (проверка по алгоритму Луна) — не пересылайте его без необходимости'])}
+  else if(ent.cards.length)reasons.push(['warn','В тексте есть номер банковской карты — не пересылайте такие данные без необходимости']);
+  // исключение: обычное SMS с кодом
+  const otp=text.length<220&&/\b\d{4,8}\b/.test(text)&&/не\s+(?:сообща|говор|передава|показыва)\p{L}*|do not share|never share/iu.test(text)&&!urls.length&&!/назов|продиктуй|скаж|введи|вводи|enter the code|tell me the code|send the code|сообщите код/iu.test(normText(text));
+  if(otp&&fin>15){fin=15;adj.push('Потолок 15: обычное SMS с кодом подтверждения');reasons.unshift(['good','Похоже на обычное SMS с одноразовым кодом: сообщение предупреждает не называть код и не просит его назвать'])}
+  if(!ids.length&&!urlRes.length)reasons.unshift(['good','Слов-маркеров мошенничества не найдено']);
+  if(nn!=null)reasons.push([nn>=.7?'bad':nn>=.4?'warn':'info','Нейросеть оценила вероятность мошенничества по тексту: '+Math.round(nn*100)+'%']);
+  const lv=levelFor(Math.round(fin));
+  const adv=lv==='danger'?['Не переходите по ссылкам и не звоните по номерам из сообщения.','Никому не называйте коды из SMS, пароли и данные карты — банк и госорганы этого не просят.','Если нужно, свяжитесь с организацией сами: по номеру на карте или на официальном сайте.','Удалите сообщение, заблокируйте отправителя. SMS-спам в РФ можно переслать на 7726.']:lv==='warn'?['Проверьте отправителя другим способом (звонок знакомому, официальный сайт).','Не переходите по ссылкам и не отправляйте деньги, пока не убедитесь.']:['Признаков обмана немного, но будьте внимательны с просьбами о деньгах и данных.'];
+  const res=mkResult('text',text,fin,reasons,adv,{fusion:{rules,nn,blended:Math.round(blended),final:Math.round(fin),adj},spans,markers:ids.map(id=>{const m=MARKERS.find(x=>x.id===id);return{id,name:m.name,weight:m.w,phrases:found[id]}}),urlRes,phoneRes,ent,otp});
+  return res;
+}
+
+// =========================================================== PHONE MODULE
+function normalizePhone(raw){
+  const v=String(raw||'').trim();if(!v)return{err:'empty'};
+  if(!/^[\d\s+().-]+$/.test(v))return{err:'chars'};
+  let d=v.replace(/\D/g,'');const plus=v.startsWith('+');
+  if(plus){}else if(v.startsWith('00'))d=d.slice(2);else if(d.length===11&&d[0]==='8')d='7'+d.slice(1);else if(d.length===11&&d[0]==='7'){}else if(d.length===10&&'3489'.includes(d[0]))d='7'+d;
+  return{digits:d,plus};
+}
+function countryOf(d){for(const n of [3,2,1]){const c=d.slice(0,n);if(COUNTRIES[+c]&&String(+c)===c)return{code:c,name:COUNTRIES[+c]}}return null}
+function fmtPhone(d,cc){const rest=d.slice(cc.length);if(cc==='7'&&rest.length===10)return`+7 ${rest.slice(0,3)} ${rest.slice(3,6)}-${rest.slice(6,8)}-${rest.slice(8)}`;if(cc==='1'&&rest.length===10)return`+1 (${rest.slice(0,3)}) ${rest.slice(3,6)}-${rest.slice(6)}`;return'+'+cc+' '+(rest.match(/.{1,3}/g)||[]).join(' ')}
+function analyzePhone(raw){
+  const v=String(raw||'').trim();
+  if(!v)return mkResult('phone','',null,[['info','Введите номер телефона']],[],{},'Нет данных');
+  const n=normalizePhone(v);
+  if(n.err==='chars')return mkResult('phone',v,null,[['info','Допустимы только цифры, пробелы и символы + ( ) - .']],[],{},'Нет данных: недопустимые символы');
+  const {digits:d,plus}=n;
+  if(d.length<=6&&!plus)return mkResult('phone',v,null,[['info','Это короткий сервисный номер: международная проверка к нему неприменима']],['Узнайте стоимость звонка или SMS у оператора, прежде чем отвечать на такой номер.'],{},'Нет данных: короткий номер');
+  const c=countryOf(d);const R=[];let sc=0;let type='';
+  if(!c){sc=30;R.push(['warn','Неизвестный код страны: номер нельзя сопоставить с известным планом нумерации'])}
+  else{
+    let country=c.name,rest=d.slice(c.code.length),fixedLen=null;
+    if(c.code==='7'){fixedLen=11;if(/^[67]/.test(rest))country='Казахстан';else country='Россия'}
+    if(c.code==='1')fixedLen=11;
+    const okLen=fixedLen?d.length===fixedLen:(d.length>=8&&d.length<=15);
+    if(!okLen){sc=45;R.push(['bad','Длина или структура номера не соответствует плану нумерации'])}
+    else{
+      let confirmed=true;
+      if(c.code==='7'){const a=rest[0];if(a==='9')type='мобильный';else if(rest.slice(0,3)==='800')type='бесплатный (toll-free)';else if('348'.includes(a))type='стационарный';else{confirmed=false}}
+      else if(c.code==='1'){const ac=rest.slice(0,3);if(TOLLFREE_NANP.has(ac))type='бесплатный (toll-free)';else if(ac==='900'||ac==='976'){type='платный (premium-rate)';sc=Math.max(sc,60)}else type='мобильный или стационарный'}
+      else if(c.code==='44'&&rest[0]==='9'){type='платный (premium-rate)';sc=Math.max(sc,60)}
+      else if(c.code==='49'&&rest.startsWith('900')){type='платный (premium-rate)';sc=Math.max(sc,60)}
+      else type='определить тип по формату нельзя';
+      if(!confirmed){sc=30;R.push(['warn','Номер возможен по длине, но диапазон не подтверждён как действующий'])}
+      else if(sc<60)R.push(['good','Номер соответствует известному формату нумерации']);
+      if(type.includes('платный'))R.push(['warn','Платный диапазон. Не звоните, пока не проверите тариф у оператора'])
+      else if(type.includes('бесплатный'))R.push(['info','Бесплатный диапазон — это не подтверждает личность звонящего']);
+      if(c.code==='1'&&CARIB.has(rest.slice(0,3))){sc=Math.max(sc,15);R.push(['warn','Код региона Карибского бассейна: такие номера используют в схемах «пропущенного звонка» — не перезванивайте'])}
+    }
+    c.name=country;
+  }
+  if(/(\d)\1{3,}$/.test(d))R.push(['info','Одна цифра повторяется в конце — это особенность шаблона, а не признак мошенничества']);
+  const bl=BL.phones.includes(d);if(bl){sc=100;R.unshift(['bad','Номер есть в вашем чёрном списке'])}
+  const intl=c?fmtPhone(d,c.code):'+'+d;
+  const adv=sc>=60?['Не перезванивайте и не отвечайте на этот номер.','Если звонивший просил код из SMS или перевод на «безопасный счёт» — это мошенничество.']:['Банк и госорганы не просят коды из SMS, пароли и перевод на «безопасный счёт».','Сомневаетесь — положите трубку и перезвоните сами по официальному номеру.','Помните: номер звонящего легко подделать, проверка касается только формата.'];
+  return mkResult('phone',v,sc,R,adv,{digits:d,info:{'Международный формат':intl,'Страна / регион':c?c.name:'неизвестно','Тип номера':type||'—','Цифр':d.length},fusion:{rules:sc,nn:null,blended:sc,final:sc,adj:[]}});
+}
+
+// ============================================================ NN MODULE
+const sig=x=>1/(1+Math.exp(-clamp(x,-30,30)));
+class MLP{
+  constructor(nIn,nH,seed=1){this.nIn=nIn;this.nH=nH;const r=rng(seed),sc=nIn>100?0.1:0.5;
+    this.W1=Array.from({length:nIn},()=>Float64Array.from({length:nH},()=>(r()*2-1)*sc));this.b1=new Float64Array(nH);this.W2=Float64Array.from({length:nH},()=>(r()*2-1)*0.5);this.b2=0}
+  fwd(x){const H=this.nH,h=new Float64Array(H);for(let j=0;j<H;j++)h[j]=this.b1[j];for(const k in x){const w=this.W1[k];if(!w)continue;const v=x[k];for(let j=0;j<H;j++)h[j]+=v*w[j]}let o=this.b2;for(let j=0;j<H;j++){h[j]=Math.tanh(h[j]);o+=h[j]*this.W2[j]}return[h,clamp(sig(o),1e-7,1-1e-7)]}
+  predict(x){return this.fwd(x)[1]}
+  epoch(samples,e,E,lr0,l2,r){
+    const lr=lr0*(1-0.8*e/E),idx=samples.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+    let loss=0;
+    for(const id of idx){const [x,y]=samples[id],[h,p]=this.fwd(x),H=this.nH;loss-=y?Math.log(p):Math.log(1-p);
+      const dO=p-y,dz=new Float64Array(H);for(let j=0;j<H;j++)dz[j]=dO*this.W2[j]*(1-h[j]*h[j]);
+      for(let j=0;j<H;j++){this.W2[j]-=lr*(dO*h[j]+l2*this.W2[j]);this.b1[j]-=lr*dz[j]}this.b2-=lr*dO;
+      for(const k in x){const w=this.W1[k],v=x[k];for(let j=0;j<H;j++)w[j]-=lr*(dz[j]*v+l2*w[j])}}
+    return loss/samples.length}
+  accuracy(samples){if(!samples.length)return 0;let ok=0;for(const[x,y]of samples)if((this.predict(x)>=.5?1:0)===y)ok++;return ok/samples.length}
+  toJSON(){const r=a=>Array.from(a,v=>+v.toFixed(5));return{nIn:this.nIn,nH:this.nH,W1:this.W1.map(r),b1:r(this.b1),W2:r(this.W2),b2:+this.b2.toFixed(5)}}
+  static from(o){const m=new MLP(o.nIn,o.nH,1);m.W1=o.W1.map(a=>Float64Array.from(a));m.b1=Float64Array.from(o.b1);m.W2=Float64Array.from(o.W2);m.b2=o.b2;return m}
+}
+// ---- синтетический датасет
+const WORDS=['alfa','nord','vita','mega','lunar','pixel','orbit','delta','cloud','zeta','forum','shop','news','media','tech','travel','sport','music','food','market'];
+const LURES=['login','verify','secure','account','update','confirm','bonus','gift','support','wallet','payment','unlock','refund'];
+const COMMON=['com','ru','net','org','info','io','su'];
+const rstr=(r,n)=>Array.from({length:n},()=>'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(r()*36)]).join('');
+function typoOf(r,b){const o=Math.floor(r()*4);const i=1+Math.floor(r()*(b.length-2));if(o===0)return b.slice(0,i)+b.slice(i+1);if(o===1)return b.slice(0,i)+b[i]+b.slice(i);if(o===2)return b.replace(/[oa]/,m=>m==='o'?'0':'4').replace(/l/,'1');return b.slice(0,i)+b[i+1]+b[i]+b.slice(i+2)}
+function legitUrl(r){const d=pick(r,LEGIT),pre=pick(r,['','','','www.','m.','mail.','help.']);const paths=['','/','/news','/ru/person','/catalog/phones?page=2','/watch?v='+rstr(r,8),'/search?q='+pick(r,WORDS),'/blog/2024/05/'+pick(r,WORDS)+'-post','/docs/api','/profile/settings','/item/'+Math.floor(r()*99999)];return(r()<.9?'https://':'http://')+pre+d+pick(r,paths)}
+function phishingUrl(r){
+  const b=pick(r,Object.keys(BRANDS)),off=pick(r,BRANDS[b]),lure=pick(r,LURES),w=pick(r,WORDS),tld=r()<.5?pick(r,[...SUSP_TLDS]):pick(r,COMMON);
+  switch(Math.floor(r()*12)){
+    case 0:return`https://${b}-${lure}.${tld}/${lure}`;
+    case 1:return`http://${Math.floor(r()*223+1)}.${Math.floor(r()*255)}.${Math.floor(r()*255)}.${Math.floor(r()*254+1)}/${b}/login.php`;
+    case 2:return`http://${off}@${w}-${rstr(r,5)}.${tld}/${lure}`;
+    case 3:return`https://${typoOf(r,b)}.${pick(r,['com','ru','net'])}/login`;
+    case 4:return r()<.5?`http://xn--${rstr(r,6)}-${rstr(r,4)}.com/${lure}`:`https://${fold('а'+b.slice(1)).replace(/a/,'а')}.${pick(r,['com','ru'])}/${lure}`;
+    case 5:return`https://${pick(r,[...SHORTENERS])}/${rstr(r,6)}`;
+    case 6:return`https://${off}.${lure}-${rstr(r,4)}.${tld}/${lure}`;
+    case 7:return`http://${w}-${lure}-${pick(r,LURES)}.${tld}/${lure}/${pick(r,LURES)}.php?id=${Math.floor(r()*99999)}`;
+    case 8:return`http://${w}${rstr(r,3)}.${pick(r,COMMON)}/${w}.${pick(r,['apk','exe','msi'])}`;
+    case 9:return`http://${rstr(r,14)}.${tld}/${rstr(r,12)}/${rstr(r,10)}.html`;
+    case 10:return`https://${w}-${b}.${pick(r,USER_HOSTS.slice(4))}/login`;
+    default:return`http://${w}-${lure}.com:${pick(r,[8080,8888,2083,4443])}/${lure}`;}
+}
+const POOL={bank:['Сбербанк','Сбер','Тинькофф','Т-Банк','ВТБ','Альфа-Банк','Райффайзен','Газпромбанк'],name:['Алексей','Мария','Дмитрий','Ольга','Иван','Анна','Сергей','Екатерина'],time:['10:00','15:30','18:00','9:45','12:15'],sum:['5 000 руб.','12000 ₽','3 500 рублей','$50','100 000 руб','45 000 руб.','900 рублей'],small:['200 руб','500 рублей','300 р','150 руб','1000 рублей']};
+const SCAM_TPL=['{bank}: ваша карта заблокирована. Срочно перейдите по ссылке {link} и подтвердите данные','Уважаемый клиент, зафиксирована подозрительная операция на сумму {sum}. Для отмены сообщите код из SMS сотруднику банка','Это {name} из службы безопасности {bank}. С вашей карты пытаются снять деньги, продиктуйте код из сообщения','Вы выиграли приз {sum}! Чтобы получить выплату, перейдите по ссылке {link} в течение 24 часов','Ваш аккаунт Госуслуг будет заблокирован. Подтвердите пароль: {link}','Посылка задержана на таможне. Оплатите пошлину {sum} по ссылке {link}','Мам, это я, у меня новый номер. Попал в аварию, срочно скинь {sum} на карту {card}, никому не говори','Гарантированный доход от {sum} в день без опыта! Пассивный доход, удвоим ваш депозит. Подробности: {link}','Вам положена компенсация {sum}. Для получения введите номер карты и CVV на сайте {link}','Центробанк: переведите средства на безопасный счёт {card}, иначе мошенники спишут деньги. Никому не сообщайте','Установите приложение AnyDesk для защиты вашего счёта, сотрудник банка уже ждёт. Это срочно','Последнее предупреждение: задолженность по налогам {sum}. Оплатите штраф по ссылке {link}, иначе арест счетов','Скачайте файл {link} с обновлением приложения банка, иначе доступ будет заблокирован','Ваш пакет документов ждёт подтверждения. Нажмите здесь {link} и введите пароль от почты','Срочно! Ваша учётная запись скомпрометирована. Смените пароль немедленно: {link}','Налоговая служба: возврат налога {sum}. Укажите данные карты по ссылке {link}','Привет, это {name}, скинь {sum} на карту {card}, срочно надо, потом объясню, не говори никому','Служба поддержки {bank}: на вашем счёте несанкционированная активность. Перезвоните {phone} и назовите код','Оплатите комиссию {sum} для получения выигрыша. Криптовалюта USDT принимается','Курьер не смог доставить заказ. Оплатите доставку: {link}','Your account has been suspended. Verify your password immediately at {link}','Congratulations! You have won a gift card. Claim your prize now: {link}','Urgent: unauthorized login detected. Confirm your security code within 24 hours {link}','IRS final notice: legal action will be taken. Pay the fee via gift cards today','Hi it is {name}, I lost my phone, new number. Send me $500 asap, do not tell anyone','Download attached invoice and install the app: {link}','Сотрудник полиции: на вас заведено уголовное дело. Переведите {sum} на безопасный счёт, никому не говорите','Быстрый заработок без опыта, доход от {sum} в день! Пишите, пока не поздно {link}'];
+const OK_TPL=['Привет! Завтра в {time} встречаемся у входа, не опаздывай','Ваш код подтверждения {code}. Никому не сообщайте его','Код {code} для входа в личный кабинет. Не передавайте его третьим лицам','Покупка {sum}, карта *{n4}, магазин Пятёрочка. Баланс {sum}','Добрый день! Отправляю отчёт за квартал, посмотрите до пятницы','Срочно нужен отчёт к {time}, пришлите когда будет готово','Напомните, пожалуйста, где лежит файл с паролем от общего wifi в офисе','HR-отдел: в связи со сменой системы сотрудникам нужно обновить пароль в личном кабинете до пятницы','Скинь мне {small} за обед, верну завтра','Скинь {small} на обед, отдам вечером','Ваш заказ №{code} передан в службу доставки. Ожидайте курьера в {time}','Напоминаем о записи к врачу завтра в {time}. Для отмены позвоните в клинику','Мам, я задержусь на работе, буду к {time}','Спасибо за покупку! Ваш чек доступен в приложении магазина','Встреча перенесена на {time}, ссылка на конференцию: {legit}','Коллеги, прошу срочно проверить документ на {legit}, нужны правки до обеда','Статья про безопасность: как распознать фишинг и не отдавать пароли мошенникам. {legit}','Баланс карты: {sum}. Платёж по кредиту {small} списан','Лекция по программированию начнётся в {time}, аудитория {code}','Сегодня день рождения у Ивана, скинемся на подарок по {small}?','Ваша посылка прибыла в пункт выдачи. Получить можно с паспортом. Номер посылки {code}','Привет, как дела? Давно не виделись, давай созвонимся на выходных','Не забудь купить хлеб и молоко по дороге домой','Банк: операция по карте *{n4} на сумму {sum} выполнена успешно','Please find attached the meeting notes. Let me know if you have questions','Your verification code is {code}. Do not share it with anyone','Your order has shipped and will arrive on Friday. Track it at {legit}','Reminder: team call tomorrow at {time}. Urgent topics can be added to the agenda','Hi, can you send me the report by Friday? Thanks','Переведи мне, пожалуйста, {small} за такси, как будешь дома','Новая статья в блоге: как выбрать ноутбук для учёбы {legit}'];
+function fillTpl(r,t){const num=n=>String(Math.floor(r()*Math.pow(10,n))).padStart(n,'0');
+  return t.replace(/\{(\w+)\}/g,(m,k)=>({bank:()=>pick(r,POOL.bank),name:()=>pick(r,POOL.name),time:()=>pick(r,POOL.time),sum:()=>pick(r,POOL.sum),small:()=>pick(r,POOL.small),link:()=>phishingUrl(r),legit:()=>legitUrl(r),code:()=>num(5),n4:()=>num(4),card:()=>num(4)+' '+num(4)+' '+num(4)+' '+num(4),phone:()=>'+7 9'+num(2)+' '+num(3)+'-'+num(2)+'-'+num(2)}[k]||(()=>m))())}
+function noise(r,t){const x=r();return x<.1?t.toLowerCase():x<.2?t+'!':x<.3?t.replace(/ /,'  '):x<.4?t.toUpperCase().slice(0,1)+t.slice(1):t}
+function makeUrlSet(n,seed){const r=rng(seed),out=[];for(let i=0;i<n;i++){out.push([legitUrl(r),0]);out.push([phishingUrl(r),1])}return out}
+function makeTextSet(n,seed){const r=rng(seed),out=[];for(let i=0;i<n;i++){out.push([noise(r,fillTpl(r,pick(r,OK_TPL))),0]);out.push([noise(r,fillTpl(r,pick(r,SCAM_TPL))),1])}return out}
+const Models={url:null,text:null,info:LS.get('modelinfo',{}),busy:false};
+const MCFG={url:{nIn:22,nH:10,epochs:60,lr:0.08,feat:s=>{const g=extractSignals(s);return g?urlFeatures(g):null}},text:{nIn:1030,nH:12,epochs:25,lr:0.05,feat:textFeatures}};
+function loadModels(){for(const k of['url','text']){const j=LS.get('model.'+k,null);if(j&&j.nIn===MCFG[k].nIn)try{Models[k]=MLP.from(j)}catch(e){}}}
+function setNN(state,text){$('#nnDot').className='dot '+state;$('#nnText').textContent=text}
+async function trainKind(kind,rows,{fine=false,onProg}={}){
+  const cfg=MCFG[kind],r=rng(7);
+  let data=rows.map(([v,y])=>{const f=cfg.feat(v);return f?[f,y]:null}).filter(Boolean);
+  for(let i=data.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[data[i],data[j]]=[data[j],data[i]]}
+  const cut=Math.floor(data.length*.85),tr=data.slice(0,cut),te=data.slice(cut);
+  const m=fine&&Models[kind]?Models[kind]:new MLP(cfg.nIn,cfg.nH,kind==='url'?3:5);
+  const E=fine?15:cfg.epochs;
+  for(let e=0;e<E;e++){m.epoch(tr,e,E,fine?cfg.lr*0.5:cfg.lr,1e-4,r);if(onProg)onProg(e+1,E);await new Promise(res=>setTimeout(res,0))}
+  Models[kind]=m;LS.set('model.'+kind,m.toJSON());
+  Models.info[kind]={acc:+(m.accuracy(te)*100).toFixed(1),n:data.length,source:fine?'дообучена на ваших данных':'демонстрационные данные',ts:Date.now()};LS.set('modelinfo',Models.info);
+}
+async function trainDemo(onProg){
+  Models.busy=true;setNN('warn','Обучение нейросети…');
+  try{
+    let step=0;const total=MCFG.url.epochs+MCFG.text.epochs;
+    await trainKind('url',makeUrlSet(800,11),{onProg:(e)=>{step=e;onProg&&onProg(step/total)}});
+    await trainKind('text',makeTextSet(700,13),{onProg:(e)=>{onProg&&onProg((MCFG.url.epochs+e)/total)}});
+    setNN('ok','Нейросеть обучена');
+  }catch(e){setNN('bad','Ошибка обучения');console.error(e)}
+  Models.busy=false;
+}
+function parseCSV(txt){const out=[];for(const line of txt.split(/\r?\n/)){const i=line.lastIndexOf(',');const j=line.lastIndexOf(';');const k=Math.max(i,j);if(k<0)continue;const v=line.slice(0,k).trim().replace(/^"|"$/g,'');const l=line.slice(k+1).trim().toLowerCase().replace(/"/g,'');
+  const y=['1','phishing','scam','fraud','bad'].includes(l)?1:['0','legit','good','safe','ham'].includes(l)?0:null;if(y==null||!v)continue;out.push([v,y])}return out}
+
+// ======================================================= UNIFIED ANALYZER
+function detectMode(t){t=t.trim();
+  if(/^\d{1,3}(\.\d{1,3}){3}(:\d+)?([\/?#].*)?$/.test(t))return'url';
+  if(/^[\d\s+().-]+$/.test(t)){const d=t.replace(/\D/g,'').length;if(d>=6&&d<=15)return'phone'}
+  if(!/\s/.test(t)&&(/^(javascript|data|vbscript):/i.test(t)||(extractSignals(t)&&(/^[a-z]+:\/\//i.test(t)||t.includes('.')))))return'url';
+  return'text'}
+const CONF_NAME=['низкая','средняя','высокая'];
+function analyze(raw,forced){
+  const t0=performance.now(),text=String(raw||'').trim();
+  if(!text)return{mode:'text',empty:true,input:'',result:mkResult('text','',null,[],[],{},'Нет данных'),verdict:{level:'info',score:null,title:'Нет данных для анализа',summary:'Введите ссылку, номер телефона или текст сообщения.',confidence:1},steps:[],findings:[],entities:[],actions:[],limits:[],meta:{}};
+  const mode=forced&&forced!=='auto'?forced:detectMode(text);
+  const res=mode==='url'?analyzeURL(text):mode==='phone'?analyzePhone(text):analyzeText(text);
+  const fu=res.extra.fusion||{};
+  // уверенность
+  let c=1;const nm=mode==='text'?Models.text:mode==='url'?Models.url:null;
+  if(mode==='text'){const cats=(res.extra.markers||[]).length;if(cats>=3)c=2;if(text.length<30)c=0;else if(text.length<80)c=Math.min(c,1);if(!Models.text)c=Math.min(c,1);if(fu.nn!=null&&Math.abs(fu.rules-fu.nn*100)>40)c=Math.min(c,1);
+    const strong=(res.extra.urlRes||[]).some(x=>x.r.score>=60)||(res.extra.ent.cards.length&&(res.extra.markers||[]).some(m=>m.id==='money_request'));if(strong&&c<1)c=1}
+  else if(mode==='url'){c=2;if(res.score==null)c=0;else if(!Models.url||(fu.nn!=null&&Math.abs(fu.rules-fu.nn*100)>40))c=1}
+  if(res.score==null)c=0;
+  // шаги
+  const steps=[];
+  if(res.score!=null){
+    if(mode==='phone')steps.push({label:'Проверка формата номера и чёрного списка',value:res.score,note:'Только формат и тип номера — репутация не проверяется'});
+    else{steps.push({label:'Правила',value:fu.rules,note:mode==='url'?'Сумма баллов по признакам адреса (до 100)':'Сумма весов найденных категорий слов-маркеров (до 100)'});
+      if(fu.nn!=null)steps.push({label:'Нейросеть',value:Math.round(fu.nn*100),note:'Вероятность «фишинг/обман» от локальной модели'});
+      steps.push({label:'Смешивание 50/50',value:fu.blended,note:fu.nn!=null?'0.5 × правила + 0.5 × нейросеть':'Модель не загружена — используются только правила'});
+      steps.push({label:'Итог после «полов» и «потолков»',value:fu.final,note:(fu.adj&&fu.adj.length)?fu.adj.join('; '):'Корректировки не потребовались',final:true})}}
+  // объекты
+  const ents=[];
+  if(mode==='text'){const e=res.extra.ent;
+    (res.extra.urlRes||[]).forEach(({u,r})=>ents.push({type:'Ссылка',value:u,verdict:r.title,score:r.score}));
+    (res.extra.phoneRes||[]).forEach(({p,r})=>ents.push({type:'Телефон',value:p,verdict:r.title,score:r.score}));
+    e.cards.slice(0,3).forEach(x=>ents.push({type:'Карта',value:maskCards(x),verdict:'Номер прошёл проверку по алгоритму Луна',score:null}));
+    e.amounts.slice(0,6).forEach(a=>ents.push({type:'Сумма',value:a.value,verdict:a.amount.toLocaleString('ru-RU')+' '+a.currency,score:null}));
+    e.emails.slice(0,4).forEach(x=>ents.push({type:'E-mail',value:x,verdict:'Адрес электронной почты',score:null}))}
+  const lv=res.level;
+  const actions=[...res.advice];
+  if(lv==='danger'||lv==='warn')actions.push('Если вы уже перешли по ссылке: закройте страницу, ничего не вводите, смените пароли с другого устройства и включите двухфакторную защиту.','Если вы назвали код или данные карты: немедленно позвоните в банк по номеру на карте и заблокируйте карту.','Если установили приложение: отключите интернет, удалите приложение и проверьте устройство антивирусом.','Если перевели деньги: сразу обратитесь в банк и в полицию, сохраните переписку.');
+  const limits=['Сайты не открываются: оценивается только вид адреса, содержимое страницы неизвестно.','Номер проверяется по формату, а не по репутации; номер звонящего можно подделать.','Встроенные нейросети обучены на демонстрационных данных — реальная точность будет другой.','Новая схема обмана или текст на другом языке могут остаться незамеченными.','Процент — шкала риска, а не статистическая вероятность. Гарантий «безопасно на 100 %» нет.'];
+  if(text.length<30&&mode==='text')limits.unshift('Текст очень короткий: мало контекста, уверенность низкая.');
+  const sum=res.score==null?(res.reasons[0]?res.reasons[0][1]:''):lv==='danger'?'Найдены сильные признаки обмана. Не выполняйте действий, о которых просит сообщение.':lv==='warn'?'Есть подозрительные признаки. Проверьте источник другим способом.':'Явных признаков обмана не найдено, но абсолютной гарантии нет.';
+  return{mode,input:mode==='text'?maskSensitive(text):text,original:text,result:res,verdict:{level:lv,score:res.score,title:res.title,summary:sum,confidence:c},steps,findings:res.reasons,entities:ents,actions,limits,
+    meta:{engine:'Cyber AI Web 1.0',ms:Math.round(performance.now()-t0),models:{url:Models.info.url?Models.info.url.source:'нет',text:Models.info.text?Models.info.text.source:'нет'},local:true,ts:new Date().toISOString()}};
+}
+const MODE_NAME={url:'Ссылка',text:'Текст',phone:'Телефон'};
+function reportMarkdown(rp){
+  const v=rp.verdict,L=[];
+  L.push('# Отчёт Cyber AI','',`**Режим:** ${MODE_NAME[rp.mode]}  `,`**Вердикт:** ${v.title}  `,`**Риск:** ${v.score==null?'—':v.score+' %'}  `,`**Уверенность:** ${CONF_NAME[v.confidence]}`,'',v.summary,'','## Проверяемые данные','','> '+rp.input.replace(/\n/g,'\n> '),'');
+  if(rp.steps.length){L.push('## Как получена оценка','');rp.steps.forEach(s=>L.push(`- ${s.label}: **${s.value} %** — ${s.note}`));L.push('')}
+  L.push('## Находки','');rp.findings.forEach(f=>L.push(`- [${{good:'✔',info:'•',warn:'▲',bad:'✖'}[f[0]]}] ${f[1]}`));L.push('');
+  if(rp.entities.length){L.push('## Найденные объекты','','| Тип | Значение | Вердикт | Риск |','|---|---|---|---|');rp.entities.forEach(e=>L.push(`| ${e.type} | ${String(e.value).replace(/\|/g,'\\|')} | ${e.verdict} | ${e.score==null?'—':e.score+' %'} |`));L.push('')}
+  L.push('## Что делать','');rp.actions.forEach((a,i)=>L.push(`${i+1}. ${a}`));L.push('','## Ограничения проверки','');rp.limits.forEach(a=>L.push('- '+a));
+  L.push('','---',`${rp.meta.engine} · ${rp.meta.ms} мс · обработка только на этом компьютере`);return L.join('\n')}
+
+// ============================================================== CHAT
+const SYSTEM_PROMPT='You are Cyber AI, a practical cybersecurity assistant that helps ordinary people recognise phishing and fraud. Start with a short conclusion, then list the signs and numbered steps. Rely on the "Local check results" provided with the user message. Never claim a link, number or message is definitely safe. If the user already clicked a link, shared a code or installed an app, start with urgent protective steps. Do not help create phishing or malware.';
+const QUICK=[['Я перешёл по ссылке','Я перешёл по подозрительной ссылке, что делать?'],['Звонят из банка','Мне звонят из «службы безопасности банка» и просят код. Что делать?'],['Защитить аккаунты','Как защитить свои аккаунты от взлома?'],['Признаки фишинга','Назови основные признаки фишинга']];
+const KB=[
+ {k:['перешел','перешёл','нажал','кликнул','открыл ссылк','clicked','opened the link'],ru:'**Если вы перешли по подозрительной ссылке:**\n1. Закройте страницу и ничего не вводите.\n2. Если вводили пароль — немедленно смените его на настоящем сайте и везде, где он повторялся.\n3. Включите двухфакторную аутентификацию.\n4. Если вводили данные карты — позвоните в банк по номеру на карте и заблокируйте её.\n5. Проверьте устройство антивирусом, особенно если что-то скачивалось.',en:'**If you clicked a suspicious link:**\n1. Close the page, enter nothing.\n2. If you typed a password, change it right away everywhere it was reused.\n3. Enable two-factor authentication.\n4. If you entered card data, call your bank and block the card.\n5. Scan the device with an antivirus.'},
+ {k:['признак','как распознать','фишинг','signs','recognize','recognise','phishing'],ru:'**Основные признаки фишинга:**\n1. Срочность и давление («сегодня же», «последний шанс»).\n2. Угрозы блокировки, штрафа, ареста.\n3. Просьба назвать пароль, код из SMS, данные карты.\n4. Ссылка с опечаткой в названии бренда, IP вместо домена, «@», сокращатель.\n5. Просьба молчать и никому не говорить.\n6. Предложение установить приложение удалённого доступа.\nВставьте сюда подозрительное сообщение — я его проверю.',en:'**Main phishing signs:**\n1. Urgency and pressure.\n2. Threats of blocking or fines.\n3. Requests for passwords, SMS codes, card data.\n4. Look-alike domains, IP addresses, "@", short links.\n5. Requests for secrecy.\n6. Asking you to install remote-access apps.'},
+ {k:['банк','звонят','безопасный счет','безопасный счёт','звонок','bank','called','phone call'],ru:'**Звонок «из банка»:**\n1. Положите трубку — настоящий банк не просит коды, пароли и перевод на «безопасный счёт».\n2. Перезвоните сами по номеру на обороте карты.\n3. Никому не называйте коды из SMS.\n4. Если уже что-то перевели — сразу в банк и в полицию.',en:'**A call "from the bank":**\n1. Hang up — real banks never ask for codes or transfers to a "safe account".\n2. Call back using the number on your card.\n3. Never share SMS codes.\n4. If you already sent money, contact the bank and police at once.'},
+ {k:['код из смс','код из sms','одноразов','otp','sms code'],ru:'**Коды из SMS** нужны только вам. Их нельзя называть никому: ни «сотруднику банка», ни «полиции», ни «курьеру». Любой, кто просит код, — мошенник.',en:'**SMS codes** are for you only. Never read them out to anyone — whoever asks is a scammer.'},
+ {k:['парол','password'],ru:'**Пароли:**\n1. Длинная фраза из 12+ символов, уникальная для каждого сайта.\n2. Используйте менеджер паролей.\n3. Включите двухфакторную защиту.\n4. Никогда не вводите пароль по ссылке из сообщения.',en:'**Passwords:**\n1. Use 12+ characters, unique per site.\n2. Use a password manager.\n3. Enable two-factor authentication.\n4. Never type a password after following a link from a message.'},
+ {k:['двухфактор','2fa','аутентиф','two-factor'],ru:'**Двухфакторная защита** добавляет второй шаг входа (код из приложения-аутентификатора). Лучше приложения, чем SMS. Включите её в почте, мессенджерах, банках и Госуслугах.',en:'**Two-factor authentication** adds a second login step. Prefer authenticator apps over SMS. Enable it for email, messengers and banks.'},
+ {k:['wifi','wi-fi','вайфай','публичн'],ru:'**Общественный Wi-Fi:** не заходите в банк и почту без VPN, отключите автоподключение, не вводите пароли на страницах «входа в сеть» по ссылке из SMS.',en:'**Public Wi-Fi:** avoid banking without a VPN, disable auto-connect and do not enter passwords on odd captive pages.'},
+ {k:['anydesk','teamviewer','вирус','удален','удалён','remote','virus'],ru:'**Удалённый доступ:** если вас просят установить AnyDesk/TeamViewer «для защиты счёта» — это мошенники. Если установили: отключите интернет, удалите программу, смените пароли и позвоните в банк.',en:'**Remote access:** a request to install AnyDesk/TeamViewer "to protect your account" is a scam. If installed — go offline, uninstall, change passwords and call the bank.'},
+ {k:['взломали','взлом аккаунт','hacked','взломан'],ru:'**Аккаунт взломали:**\n1. Смените пароль с другого устройства.\n2. Завершите все активные сеансы.\n3. Включите двухфакторную защиту.\n4. Предупредите знакомых: от вашего имени могут просить деньги.\n5. Проверьте почту восстановления и переадресацию писем.',en:'**Account hacked:**\n1. Change the password from another device.\n2. Sign out all sessions.\n3. Enable 2FA.\n4. Warn your contacts.\n5. Check recovery email and forwarding rules.'},
+ {k:['родственник','мама','новый номер','знакомый','друг просит','relative','new number'],ru:'**Просьба о деньгах «от родных»:** перезвоните человеку на старый номер или задайте вопрос, ответ на который знает только он. Не переводите деньги по сообщению с «нового номера».',en:'**Money request "from a relative":** call the person on the old number or ask a question only they can answer.'},
+ {k:['qr','кьюар'],ru:'**QR-коды:** не сканируйте коды из писем и с наклеек в общественных местах без необходимости, проверяйте адрес, который показал телефон, прежде чем открывать.',en:'**QR codes:** avoid scanning codes from emails or stickers, and check the address your phone shows before opening it.'},
+ {k:['что ты умеешь','что умеешь','help','помощь','what can you do'],ru:'Я умею:\n• проверять **ссылки**, **телефоны** и **тексты**, которые вы вставите в чат;\n• объяснять признаки мошенничества;\n• подсказывать, что делать, если вы уже попались.\nВсё считается локально, на вашем компьютере.',en:'I can check links, phones and texts you paste, explain fraud signs and tell you what to do if you were targeted. Everything runs locally.'}
+];
+function inspect(msg){
+  const out=[];const urls=extractUrls(msg).slice(0,5),phones=extractPhones(msg).slice(0,3);
+  urls.forEach(u=>out.push({kind:'url',subject:u.value,r:analyzeURL(u.value)}));
+  phones.forEach(p=>out.push({kind:'phone',subject:p.value,r:analyzePhone(p.value)}));
+  if(!urls.length&&!phones.length&&msg.length>60)out.push({kind:'text',subject:msg.slice(0,80)+'…',r:analyzeText(msg)});
+  return out.filter(x=>x.r.score!=null);
+}
+function builtinReply(msg,checks,lang){
+  const en=lang==='en';let out='';const m=msg.toLowerCase();
+  if(checks.length){const worst=checks.reduce((a,b)=>b.r.score>a.r.score?b:a);
+    out+=(en?'**Local check results:**\n':'**Результаты локальной проверки:**\n')+checks.map(c=>`• ${c.kind==='url'?'🔗':c.kind==='phone'?'📞':'✉️'} ${c.subject} — ${c.r.score}% (${c.r.title})`).join('\n')+'\n\n';
+    out+=(en?'**What to do:**\n':'**Что делать:**\n')+(worst.r.advice.slice(0,3)).map((a,i)=>`${i+1}. ${a}`).join('\n')+'\n\n'}
+  let best=null,bs=0;for(const e of KB){const sc=e.k.filter(k=>m.includes(k)).length;if(sc>bs){bs=sc;best=e}}
+  if(best)out+=en?best.en:best.ru;
+  else if(!checks.length)out+=en?'Paste a suspicious link, phone number or message and I will check it locally. You can also ask about phishing signs, bank calls or account protection. Connect Ollama in Settings for fuller answers.':'Вставьте подозрительную ссылку, номер или сообщение — я проверю их локально. Можно также спросить про признаки фишинга, звонки «из банка» или защиту аккаунтов. Для более развёрнутых ответов подключите Ollama в настройках.';
+  return out.trim();
+}
+async function ollamaStatus(){
+  try{const c=new AbortController();const t=setTimeout(()=>c.abort(),1500);const r=await fetch(S.ollamaUrl.replace(/\/$/,'')+'/api/tags',{signal:c.signal});clearTimeout(t);if(!r.ok)throw 0;const j=await r.json();return{ok:true,models:(j.models||[]).map(m=>m.name)}}catch(e){return{ok:false,models:[]}}}
+function pickModel(want,list){if(list.includes(want))return want;const b=want.split(':')[0];return list.find(x=>x.split(':')[0]===b)||list[0]}
+async function chatReply(msg,hist,onToken,signal){
+  const checks=inspect(msg);const lang=S.assistantLang;
+  if(S.useLlm){
+    const st=await ollamaStatus();
+    if(st.ok&&st.models.length){
+      const model=pickModel(S.ollamaModel,st.models);let text='';
+      try{
+        const ctx=checks.length?'\n\nLocal check results:\n'+checks.map(c=>`- ${c.subject}: risk ${c.r.score}% (${c.r.title}); `+c.r.reasons.slice(0,4).map(x=>x[1]).join('; ')).join('\n'):'';
+        const messages=[{role:'system',content:SYSTEM_PROMPT+(lang==='en'?' Always answer in English.':' Всегда отвечай на русском языке.')},...hist.slice(-8),{role:'user',content:msg+ctx}];
+        const r=await fetch(S.ollamaUrl.replace(/\/$/,'')+'/api/chat',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model,messages,stream:true,options:{temperature:0.3,num_ctx:4096}})});
+        if(!r.ok)throw new Error('http '+r.status);
+        const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+        for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;try{const j=JSON.parse(line);const tk=j.message&&j.message.content;if(tk){text+=tk;onToken(text)}}catch(e){}}}
+        return{text:text.trim(),source:'Ollama · '+model,checks};
+      }catch(e){if(e.name==='AbortError')return{text:(text.trim()+'\n\n_(остановлено)_').trim(),source:'Ollama · '+model,checks,aborted:true};}
+    }
+  }
+  return{text:builtinReply(msg,checks,lang),source:'Встроенный помощник',checks};
+}
+
+// ================================================================= UI
+const ICON={home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',cpu:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'};
+const svg=n=>`<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;
+const PAGES=[['home','Обзор','home'],['check','Проверка','shield'],['chat','ИИ-помощник','chat'],['history','История','clock'],['lists','Чёрные списки','ban'],['settings','Нейросеть и настройки','cpu']];
+let cur='home';
+$('#nav').innerHTML=PAGES.map(([k,t,i])=>`<button data-p="${k}">${svg(i)}<span>${t}</span></button>`).join('');
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
+function go(p){cur=p;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));({home:pgHome,check:pgCheck,chat:pgChat,history:pgHistory,lists:pgLists,settings:pgSettings})[p]();$('main').scrollTop=0}
+function applyTheme(){document.documentElement.dataset.theme=S.theme;$('#themeBtn').textContent='Тема: '+(S.theme==='dark'?'тёмная':'светлая')}
+$('#themeBtn').onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';saveS();applyTheme()};
+const V=()=>$('#view');
+const KIND={url:'Ссылка',text:'Текст',phone:'Телефон',chat:'Чат'};
+function logResult(kind,subject,res){HIST.unshift({id:Date.now()+rstr(Math.random,0)+Math.random().toString(36).slice(2,6),ts:Date.now(),kind,subject:(S.maskHistory?maskSensitive(subject):subject).slice(0,600),score:res.score,level:res.level,title:res.title,reasons:(res.reasons||[]).slice(0,14).map(([level,message])=>[level,S.maskHistory?maskSensitive(message):message]),advice:res.advice||[]});saveH()}
+
+// ---------------------------------------------------------- Обзор
+const EXAMPLES=[
+ ['🔗 Подделка Сбера','http://sber-login.xyz/verify/account'],['🔗 Бренд в поддомене','https://sberbank.ru.secure-check.top/login'],['🔗 IP-адрес','http://185.12.34.5/paypal/login.php'],['🔗 Настоящий сайт','https://www.sberbank.ru/ru/person'],
+ ['✉️ Блокировка карты','Ваша карта заблокирована. Срочно подтвердите пароль: http://sber-login.xyz/verify'],['✉️ «Служба безопасности»','Это Алексей из службы безопасности банка. С вашей карты пытаются снять деньги, продиктуйте код из сообщения'],['✉️ Просьба о деньгах','быстро скинь нам 5000 рублей'],['✉️ Код из SMS (норма)','Ваш код подтверждения 482913. Никому не сообщайте его.'],['✉️ Обычное сообщение','Привет! Завтра в 10 встречаемся у входа в университет, не опаздывай'],['📞 Российский номер','+7 929 596 05 00'],['📞 Карибский код','+1 809 555 0142']
+];
+function pgHome(){
+  const h=HIST.filter(x=>x.kind!=='chat'),n=h.length,d=h.filter(x=>x.level==='danger').length,w=h.filter(x=>x.level==='warn').length,o=h.filter(x=>x.level==='ok').length;
+  const pc=v=>n?v/n*100:0;
+  V().innerHTML=`<div class="card hero"><div><span class="badge">🔒 Локальный анализ</span><h1 style="margin-top:12px">Cyber AI</h1><p>Проверяйте ссылки, сообщения и номера телефонов на признаки фишинга. Правила + две локальные нейросети. Ничего не отправляется в интернет.</p></div><button class="btn" style="padding:14px 28px;font-size:16px" onclick="go('check')">Проверить сейчас →</button></div>
+  <div class="grid g4" style="margin-bottom:18px"><div class="card stat"><b>${n}</b><span>всего проверок</span></div><div class="card stat danger"><b>${d}</b><span>высокий риск</span></div><div class="card stat warn"><b>${w}</b><span>подозрительно</span></div><div class="card stat ok"><b>${o}</b><span>низкий риск</span></div></div>
+  <div class="grid g4" style="margin-bottom:18px">
+   <div class="card quick" onclick="startCheck('url')">${svg('shield')}<b>Проверить ссылку</b><span>Адрес, бренды, омоглифы</span></div>
+   <div class="card quick" onclick="startCheck('text')">${svg('chat')}<b>Анализ текста</b><span>SMS, письма, мессенджеры</span></div>
+   <div class="card quick" onclick="startCheck('phone')">${svg('cpu')}<b>Проверить телефон</b><span>Формат, страна, тип</span></div>
+   <div class="card quick" onclick="go('chat')">${svg('chat')}<b>ИИ-помощник</b><span>Что делать, если попались</span></div></div>
+  <div class="grid g2"><div class="card"><h3>Распределение рисков</h3>${n?`<div class="stack"><i style="width:${pc(o)}%;background:var(--ok)"></i><i style="width:${pc(w)}%;background:var(--warn)"></i><i style="width:${pc(d)}%;background:var(--bad)"></i></div><div class="legend"><span style="--c:var(--ok)">Низкий: ${o}</span><span style="--c:var(--warn)">Подозрительно: ${w}</span><span style="--c:var(--bad)">Высокий: ${d}</span></div>`:'<p class="note">Пока нет проверок. Попробуйте примеры справа.</p>'}
+   <h3 style="margin-top:22px">Последние проверки</h3>${h.slice(0,5).map(x=>`<div class="reason"><span class="pill ${x.level}">${x.score==null?'—':x.score+'%'}</span><div style="min-width:0"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:360px">${esc(x.subject)}</div><div class="note">${KIND[x.kind]} · ${esc(x.title)}</div></div></div>`).join('')||'<p class="note">История пуста.</p>'}</div>
+   <div class="card"><h3>Попробуйте примеры</h3><p class="note" style="margin-top:-6px">Нажмите — проверка запустится сама.</p><div class="chips">${EXAMPLES.map((e,i)=>`<span class="chip" data-ex="${i}">${e[0]}</span>`).join('')}</div>
+   <h3 style="margin-top:22px">Как считается риск</h3><div class="step"><div class="bar" style="height:12px;display:flex"><i class="ok" style="width:30%"></i><i class="warn" style="width:30%"></i><i class="danger" style="width:40%"></i></div><div class="lb" style="margin-top:6px"><span>0–29 низкий</span><span>30–59 подозрительно</span><span>60–100 высокий</span></div></div></div></div>`;
+  $$('[data-ex]').forEach(c=>c.onclick=()=>{const e=EXAMPLES[c.dataset.ex];CK.mode='auto';CK.text=e[1];go('check');runCheck()});
+}
+window.go=go;
+const CK={mode:'auto',text:'',report:null};
+window.startCheck=m=>{CK.mode=m;CK.report=null;CK.text='';go('check')};
+
+// ---------------------------------------------------------- Проверка
+const PH={auto:'Вставьте ссылку, номер телефона или текст сообщения — режим определится автоматически…',url:'https://example.com/login',text:'Вставьте текст SMS, письма или сообщения из мессенджера…',phone:'+7 929 596 05 00'};
+function pgCheck(){
+  V().innerHTML=`<h1>Проверка</h1><p class="sub">Один вход для всего: ссылка, текст или номер телефона. Анализ выполняется локально.</p>
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="seg" id="seg">${[['auto','Авто'],['url','Ссылка'],['text','Текст'],['phone','Телефон']].map(([k,t])=>`<button data-m="${k}" class="${CK.mode===k?'on':''}">${t}</button>`).join('')}</div><div class="chips">${EXAMPLES.slice(0,4).map((e,i)=>`<span class="chip" data-ex="${i}">${e[0]}</span>`).join('')}</div></div>
+  <textarea id="inp" placeholder="${PH[CK.mode]}">${esc(CK.text)}</textarea>
+  <div class="row" style="margin-top:12px"><button class="btn" id="go">Проверить</button><button class="btn ghost" id="paste">Вставить</button><button class="btn ghost" id="clr">Очистить</button><span class="note">Ctrl+Enter — быстрая проверка</span></div></div><div id="out"></div>`;
+  $('#seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;CK.mode=b.dataset.m;$$('#seg button').forEach(x=>x.classList.toggle('on',x===b));$('#inp').placeholder=PH[CK.mode]};
+  $('#go').onclick=runCheck;
+  $('#paste').onclick=async()=>{try{$('#inp').value=await navigator.clipboard.readText();runCheck()}catch(e){toast('Браузер не дал доступ к буферу — используйте Ctrl+V')}};
+  $('#clr').onclick=()=>{$('#inp').value='';CK.text='';CK.report=null;$('#out').innerHTML='';$('#inp').focus()};
+  $('#inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))runCheck()});
+  $$('[data-ex]').forEach(c=>c.onclick=()=>{CK.mode='auto';$('#inp').value=EXAMPLES[c.dataset.ex][1];$$('#seg button').forEach(x=>x.classList.toggle('on',x.dataset.m==='auto'));runCheck()});
+  if(CK.report)showReport(CK.report);
+}
+function runCheck(){
+  const inp=$('#inp');if(!inp)return;CK.text=inp.value;
+  if(!CK.text.trim()){toast('Введите данные для проверки');return}
+  if(Models.busy)toast('Нейросеть ещё обучается — пока работают только правила');
+  const rp=analyze(CK.text,CK.mode);CK.report=rp;
+  if(rp.result.score!=null||rp.mode==='url'){logResult(rp.mode,rp.original||rp.input,rp.result)}
+  showReport(rp);
+}
+function gauge(score,level){const C=2*Math.PI*52;return`<svg viewBox="0 0 120 120" class="gsvg"><circle cx="60" cy="60" r="52" class="gbg"/><circle cx="60" cy="60" r="52" class="gfg ${level}" stroke-dasharray="0 ${C}" data-to="${(score||0)/100*C}" data-c="${C}" transform="rotate(-90 60 60)"/><text x="60" y="60" class="gnum ${level}">${score==null?'—':score}</text><text x="60" y="78" class="gsub">из 100</text></svg>`}
+const IMP={good:'✔',info:'•',warn:'▲',bad:'✖'};
+function highlight(text,spans){
+  if(!spans||!spans.length)return esc(text);
+  const s=[...spans].sort((a,b)=>a[0]-b[0]||b[1]-a[1]);const m=[];
+  for(const x of s){const l=m[m.length-1];if(l&&x[0]<l[1]){if(x[1]>l[1])l[1]=x[1];l[3]=Math.max(l[3],x[3])}else m.push([...x])}
+  let o='',p=0;for(const[a,b,id,w]of m){o+=esc(text.slice(p,a))+`<mark class="hl ${w>=20?'hi':'lo'}" title="${esc((MARKERS.find(k=>k.id===id)||{}).name||'')}">${esc(text.slice(a,b))}</mark>`;p=b}
+  return o+esc(text.slice(p));
+}
+function showReport(rp){
+  const out=$('#out');if(!out)return;const v=rp.verdict,r=rp.result,lab='Индекс риска';
+  const canBL=(rp.mode==='url'&&r.extra.sig&&v.score>=30)||(rp.mode==='phone'&&r.extra.digits&&v.score>=30&&!BL.phones.includes(r.extra.digits));
+  const confCls=['danger','warn','ok'][v.confidence];
+  let h=`<section class="card result ${v.level}"><div class="rhead">${gauge(v.score,v.level)}<div class="rinfo"><div class="chips"><span class="chip static">${MODE_NAME[rp.mode]}</span><span class="chip static">Уверенность: <b class="pill ${confCls}" style="padding:1px 8px">${CONF_NAME[v.confidence]}</b></span><span class="chip static">${rp.meta.ms||0} мс</span></div>
+  <h2>${esc(v.title)}</h2><p>${esc(lab)}: <b>${v.score==null?'—':v.score+'/100'}</b>. ${esc(v.summary)}</p>
+  <div class="row"><button class="btn sm ghost" id="cpmd">Копировать отчёт</button><button class="btn sm ghost" id="dlmd">Скачать .md</button><button class="btn sm ghost" id="dljs">Скачать .json</button>${canBL?'<button class="btn sm danger" id="addbl">В чёрный список</button>':''}</div></div></div></section>`;
+  if(rp.mode==='text'&&rp.original)h+=`<section class="card"><h3>Ваш текст <span class="note" style="font-weight:400">· найденные слова-маркеры подсвечены</span></h3><div class="hltext">${highlight(rp.original,r.extra.spans)}</div><div class="legend"><span style="--c:rgba(255,93,108,.6)">Опасные категории</span><span style="--c:rgba(245,185,66,.6)">Менее опасные</span></div></section>`;
+  if(r.extra.anatomy)h+=`<section class="card"><h3>Анатомия ссылки</h3><div class="kv">${Object.entries(r.extra.anatomy).map(([k,x])=>`<b>${k}</b><code>${esc(x)}</code>`).join('')}</div></section>`;
+  if(r.extra.info)h+=`<section class="card"><h3>Данные о номере</h3><div class="kv">${Object.entries(r.extra.info).map(([k,x])=>`<b>${k}</b><span>${esc(x)}</span>`).join('')}</div></section>`;
+  h+=`<div class="grid g2" style="align-items:start"><section class="card"><h3>Обнаруженные признаки</h3>${rp.findings.map(f=>`<div class="reason"><span class="ico ${f[0]}">${IMP[f[0]]}</span><div>${esc(f[1])}</div></div>`).join('')||'<p class="note">—</p>'}</section>
+  <section class="card"><h3>Что делать</h3><div class="adv">${rp.actions.map(a=>`<div><span>${esc(a)}</span></div>`).join('')}</div></section></div>`;
+  if(rp.steps.length)h+=`<section class="card"><h3>Как получена оценка</h3>${rp.steps.map(s=>`<div class="step"><div class="lb"><b>${s.label}</b><b>${s.value}%</b></div><div class="bar"><i class="${s.final?levelFor(s.value):'acc'}" style="width:0" data-w="${s.value}"></i></div><div class="note" style="margin-top:4px">${esc(s.note)}</div></div>`).join('')}</section>`;
+  if(rp.entities.length)h+=`<section class="card"><h3>Найденные объекты</h3><table><thead><tr><th>Тип</th><th>Значение</th><th>Вердикт</th><th>Риск</th></tr></thead><tbody>${rp.entities.map(e=>`<tr><td>${e.type}</td><td>${esc(e.value)}</td><td>${esc(e.verdict)}</td><td>${e.score==null?'—':`<span class="pill ${levelFor(e.score)}">${e.score}%</span>`}</td></tr>`).join('')}</tbody></table></section>`;
+  h+=`<section class="card"><details><summary>Ограничения проверки</summary>${rp.limits.map(l=>`<div class="reason"><span class="ico info">•</span><div class="note">${esc(l)}</div></div>`).join('')}<p class="note" style="margin-top:10px">${rp.meta.engine||''} · модели: ссылки — ${rp.meta.models?rp.meta.models.url:''}, текст — ${rp.meta.models?rp.meta.models.text:''} · обработка только на этом компьютере</p></details></section>`;
+  out.innerHTML=h;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{$$('.gfg',out).forEach(c=>c.setAttribute('stroke-dasharray',c.dataset.to+' '+c.dataset.c));$$('.bar i[data-w]',out).forEach(b=>b.style.width=b.dataset.w+'%')}));
+  $('#cpmd').onclick=()=>{navigator.clipboard.writeText(reportMarkdown(rp)).then(()=>toast('Отчёт скопирован'),()=>toast('Не удалось скопировать'))};
+  $('#dlmd').onclick=()=>download('cyberai-report.md',reportMarkdown(rp));
+  $('#dljs').onclick=()=>download('cyberai-report.json',JSON.stringify({mode:rp.mode,input:rp.input,verdict:rp.verdict,steps:rp.steps,findings:rp.findings.map(f=>({importance:f[0],text:f[1]})),entities:rp.entities,actions:rp.actions,limits:rp.limits,meta:rp.meta},null,2),'application/json');
+  const ab=$('#addbl');if(ab)ab.onclick=()=>{if(rp.mode==='url'){const d=r.extra.sig.reg;if(!BL.domains.includes(d))BL.domains.push(d)}else BL.phones.push(r.extra.digits);saveBL();toast('Добавлено в чёрный список');ab.remove()};
+}
+
+// ------------------------------------------------------------- Чат
+const CHAT={msgs:[],hist:[],busy:false,ctrl:null};
+const mdLite=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/_\((.+?)\)_/g,'<i>($1)</i>').replace(/\n/g,'<br>');
+function pgChat(){
+  V().innerHTML=`<h1>ИИ-помощник</h1><p class="sub">Вставьте подозрительную ссылку, номер или сообщение — помощник сам их проверит и подскажет, что делать.</p>
+  <div class="card chat"><div class="statusline"><span class="dot" id="cdot"></span><span id="cstat">Проверяю Ollama…</span><span style="flex:1"></span><span class="note">Ответы на:</span><select id="clang" style="width:auto;padding:5px 10px"><option value="ru">Русский</option><option value="en">English</option></select><button class="btn ghost sm" id="cnew">Новый диалог</button></div>
+  <div class="msgs" id="msgs"></div>
+  <div class="chips" style="margin:12px 0">${QUICK.map((q,i)=>`<span class="chip" data-q="${i}">${q[0]}</span>`).join('')}</div>
+  <div class="row" style="flex-wrap:nowrap"><textarea id="cin" rows="2" style="min-height:52px;resize:none" placeholder="Задайте вопрос или вставьте подозрительное сообщение…"></textarea><button class="btn" id="csend">Отправить</button><button class="btn ghost" id="cstop" style="display:none">Стоп</button></div></div>`;
+  $('#clang').value=S.assistantLang;$('#clang').onchange=e=>{S.assistantLang=e.target.value;saveS()};
+  $('#cnew').onclick=()=>{CHAT.msgs=[];CHAT.hist=[];renderMsgs()};
+  $('#csend').onclick=()=>sendChat();$('#cstop').onclick=()=>CHAT.ctrl&&CHAT.ctrl.abort();
+  $('#cin').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
+  $$('[data-q]').forEach(c=>c.onclick=()=>sendChat(QUICK[c.dataset.q][1]));
+  renderMsgs();refreshChatStatus();
+}
+async function refreshChatStatus(){
+  const st=S.useLlm?await ollamaStatus():{ok:false,models:[]},d=$('#cdot'),t=$('#cstat');if(!d)return;
+  if(!S.useLlm){d.className='dot';t.textContent=DESKTOP?'Встроенный помощник · офлайн':'Встроенный помощник (Ollama отключена в настройках)'}
+  else if(st.ok&&st.models.length){d.className='dot ok';t.textContent='Локальная модель Ollama: '+pickModel(S.ollamaModel,st.models)}
+  else if(st.ok){d.className='dot warn';t.textContent='Ollama запущена, но модель не скачана — см. «Настройки»'}
+  else{d.className='dot';t.textContent='Встроенный помощник (Ollama не найдена)'}
+}
+function renderMsgs(){
+  const box=$('#msgs');if(!box)return;
+  box.innerHTML=CHAT.msgs.length?CHAT.msgs.map(m=>m.role==='user'?`<div class="msg u">${esc(m.text).replace(/\n/g,'<br>')}</div>`:`<div class="msg b">${(m.checks||[]).map(c=>`<div class="mini"><span class="pill ${c.r.level}">${c.r.score}%</span><span>${esc(c.subject.slice(0,60))}</span></div>`).join('')}<div class="mt">${mdLite(m.text||'…')}</div>${m.source?`<small>${esc(m.source)}</small>`:''}</div>`).join(''):`<div class="msg b">Здравствуйте! Я помогу распознать фишинг. Вставьте ссылку, номер или сообщение либо выберите быстрый вопрос ниже.<small>Cyber AI · всё считается локально</small></div>`;
+  box.scrollTop=box.scrollHeight;
+}
+async function sendChat(text){
+  if(CHAT.busy)return;const inp=$('#cin');text=(text||inp.value).trim();if(!text)return;inp.value='';
+  CHAT.msgs.push({role:'user',text});const bot={role:'bot',text:'',checks:inspect(text)};CHAT.msgs.push(bot);renderMsgs();
+  CHAT.busy=true;CHAT.ctrl=new AbortController();$('#csend').style.display='none';$('#cstop').style.display='';
+  try{
+    const r=await chatReply(text,CHAT.hist,t=>{bot.text=t;const el=$('#msgs .msg.b:last-child .mt');if(el){el.innerHTML=mdLite(t);$('#msgs').scrollTop=1e9}},CHAT.ctrl.signal);
+    bot.text=r.text||'…';bot.source=r.source;bot.checks=r.checks;CHAT.hist.push({role:'user',content:text},{role:'assistant',content:bot.text});
+    if(S.saveChat)logResult('chat',text,{score:null,level:'info',title:'Вопрос помощнику',reasons:[],advice:[]});
+  }catch(e){bot.text='Не удалось получить ответ: '+e.message}
+  CHAT.busy=false;if($('#csend')){$('#csend').style.display='';$('#cstop').style.display='none';renderMsgs()}
+}
+
+// --------------------------------------------------------- История
+const HS={kind:'all',q:'',sel:new Set(),open:null};
+function pgHistory(){
+  V().innerHTML=`<h1>История проверок</h1><p class="sub">Хранится только в этом браузере (локально). До 1000 последних записей.</p>
+  <div class="card"><div class="row" style="margin-bottom:14px"><select id="hk" style="width:170px">${[['all','Все типы'],['url','Ссылки'],['text','Тексты'],['phone','Телефоны'],['chat','Чат']].map(([k,t])=>`<option value="${k}" ${HS.kind===k?'selected':''}>${t}</option>`).join('')}</select><input type="text" id="hq" placeholder="Поиск по тексту…" style="flex:1;min-width:200px" value="${esc(HS.q)}"><button class="btn ghost sm" id="hdel">Удалить выбранные</button><button class="btn ghost sm" id="hclr">Очистить всё</button><button class="btn sm" id="hexp">Экспорт CSV</button></div><div id="htab"></div></div><div id="hdet"></div>`;
+  $('#hk').onchange=e=>{HS.kind=e.target.value;drawHist()};$('#hq').oninput=e=>{HS.q=e.target.value;drawHist()};
+  $('#hdel').onclick=()=>{if(!HS.sel.size)return toast('Ничего не выбрано');HIST=HIST.filter(x=>!HS.sel.has(x.id));HS.sel.clear();saveH();drawHist()};
+  $('#hclr').onclick=()=>{if(confirm('Удалить всю историю?')){HIST=[];HS.sel.clear();HS.open=null;saveH();drawHist()}};
+  $('#hexp').onclick=()=>{const q=s=>{let v=String(s==null?'':s);if(/^[\s\u0000-\u001f]*[=+@-]|^[\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};const rows=[['Время','Тип','Что проверяли','Риск','Вердикт'].join(';'),...HIST.map(x=>[new Date(x.ts).toLocaleString('ru-RU'),KIND[x.kind],x.subject,x.score==null?'':x.score+'%',x.title].map(q).join(';'))];download('cyberai-history.csv','\ufeff'+rows.join('\r\n'),'text/csv;charset=utf-8');toast('Экспортировано: '+HIST.length)};
+  drawHist();
+}
+function drawHist(){
+  const q=HS.q.toLowerCase();const rows=HIST.filter(x=>(HS.kind==='all'||x.kind===HS.kind)&&(!q||x.subject.toLowerCase().includes(q))).slice(0,500);
+  $('#htab').innerHTML=rows.length?`<table><thead><tr><th style="width:30px"></th><th>Время</th><th>Тип</th><th>Что проверяли</th><th>Риск</th><th>Вердикт</th></tr></thead><tbody>${rows.map(x=>`<tr class="clk ${HS.open===x.id?'sel':''}" data-id="${x.id}"><td><input type="checkbox" data-c="${x.id}" ${HS.sel.has(x.id)?'checked':''}></td><td style="white-space:nowrap">${new Date(x.ts).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})}</td><td>${KIND[x.kind]}</td><td>${esc(x.subject.slice(0,80))}</td><td><span class="pill ${x.level}">${x.score==null?'—':x.score+'%'}</span></td><td>${esc(x.title)}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Записей нет.</p>';
+  $$('#htab tr.clk').forEach(tr=>tr.onclick=e=>{if(e.target.dataset.c){const id=e.target.dataset.c;e.target.checked?HS.sel.add(id):HS.sel.delete(id);return}HS.open=tr.dataset.id;drawHist();drawHDet()});
+  drawHDet();
+}
+function drawHDet(){const x=HIST.find(i=>i.id===HS.open),b=$('#hdet');if(!b)return;
+  b.innerHTML=x?`<section class="card"><h3>Подробности</h3><div class="kv"><b>Что проверяли</b><span style="white-space:pre-wrap">${esc(x.subject)}</span><b>Вердикт</b><span><span class="pill ${x.level}">${x.score==null?'—':x.score+'%'}</span> ${esc(x.title)}</span></div>${x.reasons&&x.reasons.length?'<div style="margin-top:12px">'+x.reasons.map(f=>`<div class="reason"><span class="ico ${f[0]}">${IMP[f[0]]}</span><div>${esc(f[1])}</div></div>`).join('')+'</div>':''}</section>`:''}
+
+// --------------------------------------------------- Чёрные списки
+function pgLists(){
+  const box=(k,t,ph,hint)=>`<section class="card"><h3>${t}</h3><p class="note" style="margin-top:-6px">${hint}</p><div class="row" style="flex-wrap:nowrap"><input type="text" id="in_${k}" placeholder="${ph}"><button class="btn" data-add="${k}">Добавить</button></div><div style="margin-top:12px;max-height:340px;overflow:auto">${BL[k].map((v,i)=>`<div class="li"><span>${esc(v)}</span><button data-del="${k}:${i}" title="Удалить">×</button></div>`).join('')||'<p class="note">Список пуст.</p>'}</div><div class="row" style="margin-top:12px"><button class="btn ghost sm" data-exp="${k}">Экспорт .txt</button><label class="btn ghost sm" style="cursor:pointer">Импорт .txt<input type="file" accept=".txt" data-imp="${k}" hidden></label></div></section>`;
+  V().innerHTML=`<h1>Чёрные списки</h1><p class="sub">Записи из списков всегда получают 100 % риска. Домен блокирует и все свои поддомены.</p><div class="grid g2" style="align-items:start">${box('domains','Домены','evil.example.com','Один домен на запись, регистр не важен.')}${box('phones','Телефоны','+7 900 000 00 00','Хранятся только цифры в международном виде.')}</div>`;
+  $$('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;let v=$('#in_'+k).value.trim().toLowerCase();if(!v)return;if(k==='domains'){const s=extractSignals(v);v=s?s.host:v.replace(/^https?:\/\//,'').split('/')[0]}else{const n=normalizePhone(v);v=n.digits||v.replace(/\D/g,'')}if(!v)return toast('Некорректное значение');if(!BL[k].includes(v))BL[k].push(v);saveBL();pgLists()});
+  $$('[data-del]').forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.del.split(':');BL[k].splice(+i,1);saveBL();pgLists()});
+  $$('[data-exp]').forEach(b=>b.onclick=()=>download('blacklist_'+b.dataset.exp+'.txt',BL[b.dataset.exp].join('\n')));
+  $$('[data-imp]').forEach(i=>i.onchange=async()=>{const f=i.files[0];if(!f)return;const k=i.dataset.imp;(await f.text()).split(/\r?\n/).map(l=>l.split('#')[0].trim().toLowerCase()).filter(Boolean).forEach(l=>{const v=k==='phones'?l.replace(/\D/g,''):l;if(v&&!BL[k].includes(v))BL[k].push(v)});saveBL();pgLists();toast('Импортировано')});
+}
+
+// ---------------------------------------- Нейросеть и настройки
+function pgSettings(){
+  const mi=k=>{const i=Models.info[k];return i?`<div class="kv"><b>Вход / скрытых</b><span>${MCFG[k].nIn} / ${MCFG[k].nH}</span><b>Точность (отложенная выборка)</b><span>${i.acc}%</span><b>Примеров</b><span>${i.n}</span><b>Источник данных</b><span>${esc(i.source)}</span></div>`:'<p class="note">Модель не обучена.</p>'};
+  V().innerHTML=`<h1>Нейросеть и настройки</h1><p class="sub">Две лёгкие нейросети (перцептрон) написаны на чистом JavaScript и обучаются прямо в браузере.</p>
+  <div class="grid g2" style="align-items:start"><section class="card"><h3>Модель для ссылок</h3>${mi('url')}</section><section class="card"><h3>Модель для текста</h3>${mi('text')}</section></div>
+  <section class="card"><h3>Обучение</h3><p class="note" style="margin-top:-6px">Встроенные модели обучены на синтетических демонстрационных данных; их точность на похожих примерах не отражает реальную. Для реального качества дообучите на своих CSV: <code>значение,метка</code>, где метка 1 — фишинг, 0 — норма.</p>
+  <div class="row"><button class="btn" id="tdemo">Переобучить на демо-данных</button><label class="btn ghost" style="cursor:pointer">Дообучить: ссылки (CSV)<input type="file" accept=".csv,.txt" data-ft="url" hidden></label><label class="btn ghost" style="cursor:pointer">Дообучить: тексты (CSV)<input type="file" accept=".csv,.txt" data-ft="text" hidden></label><button class="btn ghost" id="treset">Сбросить модели</button></div><div class="prog"><i id="tp"></i></div><div class="note" id="tmsg" style="margin-top:6px"></div></section>
+  <div class="grid g2" style="align-items:start"><section class="card"><h3>Общие настройки</h3>
+   <label class="sw"><input type="checkbox" id="s_mask" ${S.maskHistory?'checked':''}> Маскировать номера карт и коды в истории</label>
+   <label class="sw"><input type="checkbox" id="s_chat" ${S.saveChat?'checked':''}> Сохранять вопросы к помощнику в историю</label>
+   <div class="row" style="margin-top:14px"><button class="btn ghost sm" id="s_clear">Удалить все данные приложения</button></div></section>
+  <section class="card"><h3>Языковая модель (Ollama)</h3><label class="sw"><input type="checkbox" id="s_llm" ${S.useLlm?'checked':''}> Использовать локальную Ollama, если запущена</label>
+   <div class="field"><label>Адрес Ollama (рекомендуется оставить 127.0.0.1)</label><input type="text" id="s_url" value="${esc(S.ollamaUrl)}"></div><div class="field"><label>Модель</label><input type="text" id="s_model" value="${esc(S.ollamaModel)}"></div>
+   <div class="row"><button class="btn sm" id="s_save">Сохранить</button><button class="btn ghost sm" id="s_test">Проверить подключение</button><button class="btn ghost sm" id="s_pull">Скачать модель</button></div><div class="prog"><i id="pp"></i></div><div class="note" id="pmsg" style="margin-top:6px"></div>
+   <p class="note" style="margin-top:10px">Ollama отключена по умолчанию. При её включении запросы чата передаются серверу на этом компьютере. Используйте только установленную локальную модель, не облачный вариант. Загрузка моделей из приложения недоступна.</p></section></div>
+  <section class="card"><h3>Справка: слова-маркеры и веса</h3><table><thead><tr><th>Категория</th><th>Вес</th><th>Примеры</th></tr></thead><tbody>${MARKERS.map(m=>`<tr><td>${m.name}</td><td><span class="pill ${m.w>=25?'danger':m.w>=15?'warn':'info'}">${m.w}</span></td><td class="note">${esc(m.p.slice(0,4).map(p=>p.replace(/\\p\{L\}\*/g,'…').replace(/\\s\+/g,' ').replace(/\(\?:|\)|\\|\?/g,'')).join(', '))}</td></tr>`).join('')}</tbody></table></section>`;
+  const prog=(id,msgId)=>(f,t)=>{const bar=$('#'+id);if(bar)bar.style.width=Math.round(f*100)+'%';if(t&&$('#'+msgId))$('#'+msgId).textContent=t};
+  $('#tdemo').onclick=async()=>{if(Models.busy)return;$('#tmsg').textContent='Обучение…';await trainDemo(f=>prog('tp','tmsg')(f));toast(Models.url&&Models.text?'Модели обучены':'Не удалось обучить модели');if(cur==='settings')pgSettings()};
+  $('#treset').onclick=()=>{LS.del('model.url');LS.del('model.text');LS.del('modelinfo');Models.url=Models.text=null;Models.info={};setNN('bad','Нейросеть не обучена');pgSettings()};
+  $$('[data-ft]').forEach(i=>i.onchange=async()=>{const f=i.files[0];if(!f)return;const k=i.dataset.ft;const rows=parseCSV(await f.text());if(rows.length<20)return toast('Нужно хотя бы 20 корректных строк «значение,метка»');
+    if(!Models[k]){toast('Сначала обучите модель на демо-данных');return}
+    const demo=k==='url'?makeUrlSet(150,21):makeTextSet(150,22);Models.busy=true;setNN('warn','Дообучение…');
+    try{await trainKind(k,[...rows,...demo],{fine:true,onProg:(e,E)=>{if(cur==='settings'&&$('#tp'))prog('tp','tmsg')(e/E,'Дообучение: '+e+'/'+E)}});setNN('ok','Нейросеть обучена');toast('Дообучено на '+rows.length+' примерах')}catch(e){setNN('bad','Ошибка обучения');toast('Не удалось обучить модель')}finally{Models.busy=false;if(cur==='settings')pgSettings()}});
+  $('#s_mask').onchange=e=>{S.maskHistory=e.target.checked;saveS()};$('#s_chat').onchange=e=>{S.saveChat=e.target.checked;saveS()};
+  $('#s_clear').onclick=()=>{if(confirm('Удалить историю, списки, настройки и модели?')){Object.keys(localStorage).filter(k=>k.startsWith('cyberai.')).forEach(k=>localStorage.removeItem(k));location.reload()}};
+  const readS=()=>{S.useLlm=$('#s_llm').checked;S.ollamaUrl=$('#s_url').value.trim()||DEF.ollamaUrl;S.ollamaModel=$('#s_model').value.trim()||DEF.ollamaModel;saveS()};
+  $('#s_save').onclick=()=>{readS();toast('Настройки сохранены')};
+  $('#s_test').onclick=async()=>{readS();$('#pmsg').textContent='Проверяю…';const st=await ollamaStatus();$('#pmsg').textContent=st.ok?(st.models.length?'Ollama работает. Модели: '+st.models.join(', '):'Ollama запущена, но моделей нет — нажмите «Скачать модель»'):'Ollama не отвечает на '+S.ollamaUrl}
+  $('#s_pull').onclick=async()=>{readS();$('#pmsg').textContent='Скачивание…';try{const r=await fetch(S.ollamaUrl.replace(/\/$/,'')+'/api/pull',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:S.ollamaModel,stream:true})});const rd=r.body.getReader(),dec=new TextDecoder();let buf='';for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!l)continue;try{const j=JSON.parse(l);if(j.total){$('#pp').style.width=Math.round(j.completed/j.total*100)+'%';$('#pmsg').textContent=j.status+' '+Math.round(j.completed/j.total*100)+'%'}else $('#pmsg').textContent=j.status}catch(e){}}}$('#pmsg').textContent='Готово'}catch(e){$('#pmsg').textContent='Ошибка: '+e.message+'. Запущена ли Ollama?'}}
+}
+
+// ================================================================ init
+applyTheme();loadModels();
+if(Models.url&&Models.text)setNN('ok','Нейросеть загружена');
+else{setNN('warn','Обучение нейросети…');setTimeout(()=>trainDemo().then(()=>{if(cur==='settings')pgSettings()}),150)}
+go('check');
+</script>
+</body>
+</html>
