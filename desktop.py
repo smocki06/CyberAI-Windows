@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import sys
+import logging
+import ctypes
 from pathlib import Path
 
 import webview
@@ -50,8 +52,16 @@ def main() -> None:
         background_color="#0b1020",
         text_select=True,
     )
-    webview.start(storage_path=str(data_dir), debug=False)
+    webview.start(storage_path=str(data_dir), private_mode=False, debug=False)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        log_dir = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "CyberAI"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        logging.basicConfig(filename=str(log_dir / "startup.log"), level=logging.ERROR)
+        logging.exception("Application startup failed")
+        ctypes.windll.user32.MessageBoxW(0, "Не удалось запустить Cyber AI. Подробности сохранены в " + str(log_dir / "startup.log"), APP_NAME, 16)
+
